@@ -1,0 +1,2883 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Fire/EMS Command Board — v7.1 PRESETS FIXED</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='0.9em' font-size='90'>🚒</text></svg>" />
+<script src="https://unpkg.com/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
+<style>
+  :root{
+    --bg:#0f1720; --card:#0d1320; --muted:#9aa4b2; --accent:#ef4444;
+    --glass: rgba(255,255,255,0.03); --radius:8px; --asphalt:#33393f; --yellow:#f5c542;
+    --text:#e6eef6; --border:rgba(255,255,255,0.03);
+    font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  
+  [data-theme="light"] {
+    --bg:#f5f7fa; --card:#ffffff; --muted:#64748b; --accent:#ef4444;
+    --glass: rgba(0,0,0,0.03); --text:#0f172a; --border:rgba(0,0,0,0.1);
+  }
+  
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;transition:background 0.3s, color 0.3s}
+  .topbar{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap;background:var(--card)}
+  .brand{font-size:18px;font-weight:700;color:var(--accent)}
+  .connection-status{padding:4px 12px;border-radius:6px;font-size:12px;background:var(--glass);border:1px solid var(--border)}
+  .connection-status.connected{background:linear-gradient(90deg,#22c55e,#16a34a);color:#fff}
+  .tabs{display:flex;gap:8px;margin-left:12px}
+  .tab{padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all 0.2s}
+  .tab:hover{background:var(--glass)}
+  .tab.active{background:linear-gradient(90deg,var(--accent),#ff6b6b);color:white}
+  .container{margin:16px auto;padding:16px;display:grid;grid-template-columns:1fr 360px;gap:18px}
+  button, .small{background:var(--glass);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--muted);cursor:pointer;transition:all 0.2s}
+  button:hover{background:var(--glass);opacity:0.8}
+  .primary{background:linear-gradient(90deg,var(--accent),#ff6b6b);color:white;border:none}
+  .board{display:flex;flex-direction:column;gap:12px}
+  .category-list{display:flex;gap:10px;flex-wrap:wrap;padding:8px 0}
+  .category{min-width:280px;max-width:350px;flex:1 1 300px;background:var(--card);padding:12px;border-radius:8px;border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;transition:all 0.2s}
+  .category.drag-over{box-shadow:0 0 0 2px var(--accent);background:rgba(239,68,68,0.05)}
+  .category h3{margin:0 0 8px 0;display:flex;justify-content:space-between;align-items:center;font-size:15px}
+  .tasks-wrap{min-height:48px;display:flex;flex-direction:column;gap:6px}
+  .task{background:var(--glass);padding:8px;border-radius:8px;border:1px solid var(--border);display:flex;gap:8px;align-items:flex-start;font-size:13px;transition:all 0.2s;cursor:move}
+  .task:hover{opacity:0.8}
+  .task.dragging{opacity:0.3;transform:scale(0.95)}
+  .task .left{flex:1}
+  .task .meta{font-size:12px;color:var(--muted);margin-top:6px}
+  .team{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;background:var(--glass);border:1px solid var(--border);cursor:grab;transition:all 0.2s}
+  .team:hover{opacity:0.8}
+  .team.dragging{opacity:0.5}
+  .sidebar{background:var(--card);padding:12px;border-radius:8px;border:1px solid var(--border)}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  input, select, textarea{width:100%;padding:10px;border-radius:6px;border:1px solid var(--border);background:var(--card);color:var(--text);transition:border 0.2s}
+  input:focus, select:focus, textarea:focus{outline:none;border-color:var(--accent)}
+  textarea{min-height:80px;resize:vertical;font-family:inherit}
+  .btn-icon{background:transparent;border:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:6px;transition:all 0.2s}
+  .btn-icon:hover{background:var(--glass);color:var(--text)}
+  .muted{color:var(--muted)}
+  .save-indicator{position:fixed;bottom:20px;right:20px;padding:8px 16px;border-radius:8px;background:var(--glass);border:1px solid var(--border);font-size:13px;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:100}
+  .save-indicator.show{opacity:1}
+  .save-indicator.success{background:linear-gradient(90deg,#22c55e,#16a34a);color:#fff}
+  .save-indicator.error{background:linear-gradient(90deg,#ef4444,#dc2626);color:#fff}
+  .assigned-item{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3);border-radius:4px;font-size:11px;margin-right:4px;margin-top:4px}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center;z-index:60;backdrop-filter:blur(4px)}
+  .modal{background:var(--card);padding:20px;border-radius:12px;border:1px solid var(--border);min-width:380px;max-width:90%;box-shadow:0 20px 60px rgba(0,0,0,0.5)}
+  .setup-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:1000}
+  .setup-card{background:var(--card);padding:24px;border-radius:12px;border:1px solid var(--border);max-width:500px;box-shadow:0 20px 60px rgba(0,0,0,0.5)}
+  
+  /* Players sidebar */
+  .players-sidebar{position:fixed;right:0;top:0;height:100vh;width:320px;background:var(--card);border-left:1px solid var(--border);transform:translateX(100%);transition:transform 0.3s;z-index:50;padding:20px;overflow-y:auto;box-shadow:-4px 0 20px rgba(0,0,0,0.2)}
+  .players-sidebar.open{transform:translateX(0)}
+  .players-toggle{position:fixed;right:0;top:50%;transform:translateY(-50%);background:var(--card);border:1px solid var(--border);border-right:none;padding:12px 8px;border-radius:8px 0 0 8px;cursor:pointer;z-index:51;transition:all 0.2s}
+  .players-toggle:hover{background:var(--glass)}
+  
+  /* Settings panel */
+  .settings-panel{position:fixed;right:0;top:0;height:100vh;width:360px;background:var(--card);border-left:1px solid var(--border);transform:translateX(100%);transition:transform 0.3s;z-index:55;padding:20px;overflow-y:auto;box-shadow:-4px 0 20px rgba(0,0,0,0.2)}
+  .settings-panel.open{transform:translateX(0)}
+  
+  /* Map styles */
+  .map-panel{max-width:100%;margin:16px auto;padding:12px}
+  .map-area{background:var(--card);padding:12px;border-radius:8px;border:1px solid var(--border)}
+  .map-controls{display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+  .map-units-panel{max-height:420px;overflow:auto;padding:6px}
+  .map-unit-card{padding:8px;border-radius:6px;border:1px solid var(--border);margin-bottom:8px;background:var(--card);cursor:grab;display:flex;justify-content:space-between;align-items:center;transition:all 0.2s}
+  .map-unit-card:hover{opacity:0.8}
+  .draw-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .color-swatch{width:18px;height:18px;border-radius:4px;border:1px solid var(--border);cursor:pointer;transition:all 0.2s}
+  .color-swatch:hover{transform:scale(1.2)}
+  .active-tool{outline:2px solid var(--accent);box-shadow:0 4px 12px rgba(239,68,68,0.3)}
+  
+  .status-btn{padding:4px 8px;border-radius:4px;border:1px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-size:12px;transition:all 0.2s}
+  .status-btn:hover{background:var(--glass)}
+  .status-btn.active{background:var(--accent);color:white;border-color:var(--accent)}
+  
+  .task-checkbox{padding:2px 6px;border-radius:4px;border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:16px;line-height:1}
+  .task-checkbox:hover{background:var(--glass)}
+  .task.completed{opacity:0.6}
+  
+  @media (max-width:960px){
+    .container{grid-template-columns:1fr;padding:8px}
+    .topbar{flex-wrap:wrap;gap:8px}
+    .tabs{margin-left:0;width:100%}
+    .players-sidebar, .settings-panel{width:100%}
+  }
+</style>
+</head>
+<body>
+
+<!-- No setup screen - auto-join on load -->
+
+<!-- Players sidebar toggle -->
+<div id="playersToggle" class="players-toggle" style="display:none">
+  <div style="writing-mode:vertical-rl;font-size:12px;font-weight:600">👥 ИГРОКИ</div>
+</div>
+
+<!-- Players sidebar -->
+<div id="playersSidebar" class="players-sidebar">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <h3 style="font-size:16px">👥 Игроки в комнате</h3>
+    <button id="closePlayersSidebar" class="btn-icon" style="font-size:18px">✕</button>
+  </div>
+  <button id="kickInactiveBtn" class="small" style="width:100%;margin-bottom:12px;background:rgba(239,68,68,0.2)">
+    🧹 Удалить неактивных
+  </button>
+  <div id="playersListPanel"></div>
+</div>
+
+<!-- Settings panel -->
+<div id="settingsPanel" class="settings-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+    <h3 style="font-size:16px">⚙️ Настройки</h3>
+    <button id="closeSettingsPanel" class="btn-icon" style="font-size:18px">✕</button>
+  </div>
+  
+  <div style="margin-bottom:20px">
+    <label><strong>Тема оформления</strong></label>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="themeDark" class="small" style="flex:1">🌙 Тёмная</button>
+      <button id="themeLight" class="small" style="flex:1">☀️ Светлая</button>
+    </div>
+  </div>
+  
+  <div style="margin-bottom:20px">
+    <label><strong>Звуковые уведомления</strong></label>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="soundOn" class="small" style="flex:1">🔊 Вкл</button>
+      <button id="soundOff" class="small" style="flex:1">🔇 Выкл</button>
+    </div>
+  </div>
+  
+  <div style="padding:12px;background:var(--glass);border-radius:8px;border:1px solid var(--border);margin-bottom:20px">
+    <div style="font-size:12px;color:var(--muted)">
+      <strong>О программе</strong><br>
+      Fire/EMS Command Board v7.1 PRESETS FIXED<br>
+      Вкладки + раздельный экспорт/импорт!
+    </div>
+  </div>
+  
+  <button id="leaveRoomBtn" class="primary" style="width:100%;background:linear-gradient(90deg,#ef4444,#dc2626)">
+    🚪 Выйти из комнаты
+  </button>
+</div>
+
+<!-- Preset Modal -->
+<div id="presetModal" class="modal" style="display:none">
+  <div class="modal-content" style="min-width:500px;max-width:90vw">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h3 style="font-size:18px">📋 Пресеты</h3>
+      <button id="presetModalClose" class="btn-icon" style="font-size:18px">✕</button>
+    </div>
+    
+    <!-- Tabs -->
+    <div style="display:flex;gap:8px;margin-bottom:16px;border-bottom:2px solid var(--border)">
+      <button id="presetTabBuiltin" class="small" style="border-bottom:2px solid var(--accent);padding:8px 16px;background:transparent">
+        🏠 Готовые
+      </button>
+      <button id="presetTabCustom" class="small" style="padding:8px 16px;background:transparent">
+        ⭐ Мои пресеты
+      </button>
+      <button id="presetTabUnits" class="small" style="padding:8px 16px;background:transparent">
+        🚗 Наборы юнитов
+      </button>
+    </div>
+    
+    <!-- Built-in presets tab -->
+    <div id="presetContentBuiltin">
+      <div id="presetList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    
+    <!-- Custom incident presets tab -->
+    <div id="presetContentCustom" style="display:none">
+      <div id="customIncidentPresetsList" style="max-height:300px;overflow-y:auto;margin-bottom:12px"></div>
+      <button id="saveCurrentIncident" class="small" style="width:100%;margin-bottom:8px">
+        💾 Сохранить текущий setup
+      </button>
+      <div style="display:flex;gap:8px">
+        <button id="exportIncidentPresets" class="small" style="flex:1">⬇️ Скачать</button>
+        <button id="importIncidentPresets" class="small" style="flex:1">⬆️ Загрузить</button>
+      </div>
+      <input type="file" id="importIncidentFile" accept=".json" style="display:none">
+    </div>
+    
+    <!-- Unit presets tab -->
+    <div id="presetContentUnits" style="display:none">
+      <div id="customUnitPresetsList" style="max-height:300px;overflow-y:auto;margin-bottom:12px"></div>
+      <button id="saveCurrentUnits" class="small" style="width:100%;margin-bottom:8px">
+        💾 Сохранить набор отрядов
+      </button>
+      <div style="display:flex;gap:8px">
+        <button id="exportUnitPresets" class="small" style="flex:1">⬇️ Скачать</button>
+        <button id="importUnitPresets" class="small" style="flex:1">⬆️ Загрузить</button>
+      </div>
+      <input type="file" id="importUnitFile" accept=".json" style="display:none">
+    </div>
+  </div>
+</div>
+
+<!-- Save indicator -->
+<div id="saveIndicator" class="save-indicator"></div>
+
+<!-- Main app -->
+<div id="mainApp" style="display:none">
+
+<div class="topbar">
+  <div class="brand">Fire/EMS Command Board</div>
+  <div id="connectionStatus" class="connection-status">Локальный</div>
+  <div class="tabs">
+    <button id="tabIncident" class="tab active" title="Инцидент - основная информация, отряды, категории задач и таймеры">Incident</button>
+    <button id="tabMCI" class="tab" title="Mass Casualty Incident - учёт пострадавших по категориям тяжести">MCI</button>
+    <button id="tabMap" class="tab" title="Карта - тактическая карта с размещением юнитов и инструментами рисования">Карта</button>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <div id="roomInfo" style="font-size:12px;color:var(--muted)"></div>
+    <div id="mskTime" style="font-size:14px;color:var(--muted)"></div>
+    <button id="openPlayersBtn" class="small" title="Список игроков - посмотреть всех участников в комнате">👥 <span id="playersCount">0</span></button>
+    <button id="openSettingsBtn" class="small" title="Настройки - изменить тему оформления, звуки и выйти из комнаты">⚙️</button>
+    <button id="clearUnitsBtn" class="small" style="background:rgba(239,68,68,0.2)" title="Очистить отряды - удалить все отряды из списка и с карты">Очистить отряды</button>
+    <button id="resetBoard" class="small primary" title="Reset Board - полностью очистить доску (все категории, задачи, отряды и карту)">Reset Board</button>
+  </div>
+</div>
+
+<div class="container">
+  <main class="board" id="incidentMain">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div style="display:flex;gap:8px;align-items:center;flex:1">
+        <label style="margin:0"><strong>Инцидент:</strong></label>
+        <input type="text" id="incidentName" placeholder="" style="max-width:260px;flex:1"/>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button id="loadPresetBtn" class="small" title="Загрузить пресет - быстро создать категории и задачи для типичных инцидентов">📋 Пресет</button>
+        <button id="addCategoryBtn" class="small" title="Добавить категорию - создать новую категорию задач (например, Тушение, Эвакуация, Разведка)">+ Категория</button>
+      </div>
+    </div>
+
+    <section>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="font-weight:700">Информация об Инциденте</div>
+        <button id="btnAddUnit" class="small" title="Добавить отряд - создать новый отряд (Engine, Ladder, Ambulance и т.д.)">+ Отряд</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+        <div>
+          <label>Командир</label>
+          <input id="incidentCommander" type="text" />
+        </div>
+        <div>
+          <label>Адрес</label>
+          <input id="incidentAddress" type="text" />
+        </div>
+      </div>
+
+      <div style="margin-top:12px">
+        <label>Примечания</label>
+        <textarea id="incidentNotes"></textarea>
+      </div>
+
+      <div style="margin-top:12px">
+        <div style="font-weight:700">Категории / Задачи</div>
+        <div id="categories" class="category-list" style="margin-top:10px"></div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="sidebar">
+    <div style="font-weight:700;margin-bottom:10px">Отряды</div>
+    <div id="unitsList"></div>
+    <hr style="border:none;border-top:1px solid var(--border);margin:12px 0"/>
+    <div style="font-weight:700;margin-bottom:10px">Таймеры</div>
+    <button class="small" id="addElapsed" style="margin-bottom:8px">+ Таймер</button>
+    <div id="timers"></div>
+  </aside>
+</div>
+
+<!-- MCI Panel -->
+<div id="mciPanel" style="display:none;margin:16px auto;padding:16px">
+  <h3 style="margin-bottom:12px">Mass Casualty Incident - Триаж</h3>
+  <div id="mciRow" style="display:flex;gap:12px;flex-wrap:wrap"></div>
+</div>
+
+<!-- Map Panel -->
+<div id="mapPanel" class="map-panel" style="display:none">
+  <div class="map-area">
+    <div class="map-controls">
+      <label style="font-weight:700">Шаблон</label>
+      <select id="mapTemplate" title="Выбор шаблона карты - пустой, дом, перекрёсток, коммерческое здание, автострада или однополосная дорога">
+        <option value="blank">Пустой</option>
+        <option value="crossroad">Перекрёсток</option>
+        <option value="house">Дом</option>
+        <option value="commercial">Коммерческое</option>
+        <option value="highway">Highway</option>
+        <option value="single">Однополосная</option>
+      </select>
+      <button id="resetMapBtn" class="small" title="Reset Map - очистить всю карту (все юниты и рисунки, шаблон сохраняется)">Reset Map</button>
+      <button id="clearDrawingsBtn" class="small" title="Очистить рисунки - удалить все линии и рисунки с карты (юниты останутся)">Очистить рисунки</button>
+      <button id="btnAddUnitMap" class="small" title="Добавить отряд - создать новый отряд прямо из вкладки Карта">+ Отряд</button>
+      <div style="flex:1"></div>
+      <div class="draw-tools">
+        <button class="small" id="toolPan" title="Переключение в режим перемещения - не рисует, позволяет перемещать юниты и взаимодействовать с картой">🖐 Pan</button>
+        <button class="small" id="toolBrush" title="Свободное рисование - рисуйте линии любой формы, зажав кнопку мыши">✏️ Brush</button>
+        <button class="small" id="toolLine" title="Прямые линии - кликните начало и конец для создания ровной линии">📏 Line</button>
+        <button class="small" id="toolEraser" title="Ластик - кликните на линию чтобы стереть её (40px радиус обнаружения)">🧹 Eraser</button>
+        <input id="brushSize" type="range" min="1" max="30" value="4" style="width:100px" title="Толщина линии (1-30 пикселей)"/>
+        <div style="display:flex;gap:4px">
+          <div class="color-swatch" data-color="#000000" style="background:#000" title="Чёрный"></div>
+          <div class="color-swatch" data-color="#ff3b30" style="background:#ff3b30" title="Красный"></div>
+          <div class="color-swatch" data-color="#1e90ff" style="background:#1e90ff" title="Синий"></div>
+          <div class="color-swatch" data-color="#22c55e" style="background:#22c55e" title="Зелёный"></div>
+          <div class="color-swatch" data-color="#f59e0b" style="background:#f59e0b" title="Оранжевый"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:300px">
+        <svg id="mapSvg" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet" style="width:100%;border:1px solid var(--border);border-radius:8px;background:#fff"></svg>
+      </div>
+      <aside style="width:300px">
+        <div style="font-weight:700;margin-bottom:8px">Юниты</div>
+        <div id="mapUnitsPanel" class="map-units-panel"></div>
+        <button id="clearMapUnits" class="small" style="margin-top:8px;width:100%" title="Очистить - удалить все юниты с карты (рисунки останутся)">Очистить</button>
+      </aside>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<!-- Modals -->
+<div id="modal" class="modal-backdrop">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;margin-bottom:16px">
+      <h3 id="modalTitle">Добавить отряд</h3>
+      <button id="modalClose" class="btn-icon">✕</button>
+    </div>
+    <label>Имя отряда</label>
+    <input id="unitName" type="text" />
+    <label style="margin-top:8px">Тип</label>
+    <select id="unitType">
+      <option>Engine</option>
+      <option>Ladder</option>
+      <option>Rescue</option>
+      <option>Tanker</option>
+      <option>BLS Ambulance</option>
+      <option>ALS Ambulance</option>
+      <option>Command</option>
+      <option>Special Ops</option>
+      <option>Foam Tender</option>
+      <option>Utility</option>
+      <option>Other</option>
+    </select>
+    <label style="margin-top:8px">Статус</label>
+    <select id="unitStatus">
+      <option>В пути</option><option>На месте</option><option>Свободен</option>
+    </select>
+    <div style="display:flex;gap:8px;margin-top:16px;justify-content:flex-end">
+      <button id="saveUnit" class="primary">Сохранить</button>
+      <button id="delUnit" class="small">Удалить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* v6.0 SUPABASE - Online Multiplayer That Actually Works!
+   - Supabase Realtime for instant sync
+   - Works through any firewall (HTTPS WebSocket)
+   - No PeerJS/TURN complexity
+   - All features working
+*/
+
+// Supabase configuration - YOUR PROJECT
+const SUPABASE_URL = 'https://uhmifkgwjjogmzvsyauv.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVobWlma2d3ampvZ216dnN5YXV2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEwNjMzNTYsImV4cCI6MjA4NjYzOTM1Nn0.QHoMykvCiqxUxJ2BTU6dH5452Gkjbr-Wqg0mfo_rxMY';
+
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let realtimeChannel = null;
+
+function genId(){ return 'id_'+Math.random().toString(36).slice(2,9); }
+function escapeHtml(s){ 
+  if(s===null||s===undefined) return ''; 
+  return String(s).replace(/[&<>"']/g,(m)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); 
+}
+function formatMs(ms){ 
+  ms=Number(ms)||0; 
+  const s=Math.floor(ms/1000)%60; 
+  const m=Math.floor(ms/60000)%60; 
+  const h=Math.floor(ms/3600000); 
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; 
+}
+
+const defaultIncident = {
+  name: '',
+  address: '',
+  commander: '',
+  notes: '',
+  units: {},
+  categories: [],
+  timers: {},
+  map: { units: {}, drawings: [], template: 'blank' }
+};
+
+const defaultMCI = {
+  counters: { minor:0, delayed:0, immediate:0, deceased:0 },
+  notesBox: { minor:'', delayed:'', immediate:'', deceased:'' }
+};
+
+// Preset system - 5 типов инцидентов
+const PRESETS = {
+  'Обычный пожар': {
+    categories: [
+      { name: 'Сбор задачи', tasks: ['Доклад по прибытию', 'Осмотр на 360'] },
+      { name: 'Основная работа', tasks: ['Водоснабжение', 'Отключение ком. услуг', 'Наружное тушение', 'Внутреннее тушение/первичный поиск', 'Вентиляция'] },
+      { name: 'Поддержка / EMS', tasks: ['Принятия пострадавших', 'Рехаб', 'RIT на готове'] },
+      { name: 'Вторичные действия', tasks: ['Проветривание', 'Вторичный поиск', 'Поиск тления / разборка'] },
+      { name: 'Командование и логистика', tasks: ['Командование инцидентом (IC)', 'Офицер по безопасности (SO)'] }
+    ]
+  },
+  'Пожар многоэтажного жилого здания': {
+    categories: [
+      { name: 'Сбор задачи', tasks: ['Доклад по прибытию', 'Осмотр на 360'] },
+      { name: 'Основная работа', tasks: ['Водоснабжение', 'Отключение ком. услуг', 'Наружное тушение', 'Внутреннее тушение/первичный поиск', 'Эвакуация', 'Вентиляция крыши'] },
+      { name: 'Поддержка / EMS', tasks: ['Принятия пострадавших', 'Рехаб', 'RIT на готове'] },
+      { name: 'Вторичные действия', tasks: ['Проветривание', 'Вторичный поиск', 'Поиск тления / разборка'] },
+      { name: 'Командование и логистика', tasks: ['Командование инцидентом (IC)', 'Офицер по безопасности (SO)', 'Офицер стейджинга'] },
+      { name: 'Стейджинг', tasks: ['Юниты в ожидании'] }
+    ]
+  },
+  'Большое ДТП': {
+    categories: [
+      { name: 'Сбор задачи', tasks: ['Доклад по прибытию', 'Обход места / Сбор информации'] },
+      { name: 'Уменьшение опасностей', tasks: ['Пожаротушение', 'Контроль утечек и оценка HazMat'] },
+      { name: 'Извлечение / спасение', tasks: ['Стабилизация ТС', 'Извлечение пострадавших'] },
+      { name: 'Медицинская сортировка', tasks: ['Группа мед. сортировки', 'Группа оказания помощи', 'Транспортировка'] },
+      { name: 'Вторичные действия', tasks: ['Контроль утечки жидкостей', 'Подметание / Уборка', 'Помощь эвакуаторам'] },
+      { name: 'Командование и логистика', tasks: ['Командование инцидентом (IC)', 'Офицер мед. помощи/транспортировки'] }
+    ]
+  },
+  'Инцидент HazMat': {
+    categories: [
+      { name: 'Контроль места', tasks: ['Изоляция и периметр', 'Эвакуация'] },
+      { name: 'Операции HazMat', tasks: ['Контроль утечки', 'Помощь в уборке', 'Деконтаминация'] },
+      { name: 'Поддержка / EMS', tasks: ['Деконтаминация пострадавших', 'Оказание мед. помощи'] },
+      { name: 'Командование и логистика', tasks: ['Командование инцидентом (IC)', 'Специалист HazMat'] }
+    ]
+  },
+  'MCI': {
+    categories: [
+      { name: 'Мед. сортировка', tasks: ['Командир триажа', 'Группа триажа'] },
+      { name: 'Оказание мед. помощи', tasks: ['Глава оказания мед. помощи', 'Группа оказания мед. помощи'] },
+      { name: 'Транспортировка', tasks: ['Командир транспортировки', 'Транспортировка пострадавших'] },
+      { name: 'Командование', tasks: ['Командование инцидентом (IC)'] }
+    ]
+  }
+};
+
+let currentRoom = null;
+let userName = null;
+let myPlayerId = null;
+let isHost = false;
+let incState = JSON.parse(JSON.stringify(defaultIncident));
+let mciState = JSON.parse(JSON.stringify(defaultMCI));
+
+// DOM elements
+const mainApp = document.getElementById('mainApp');
+const leaveRoomBtn = document.getElementById('leaveRoomBtn');
+const playersToggle = document.getElementById('playersToggle');
+const playersSidebar = document.getElementById('playersSidebar');
+const closePlayersSidebar = document.getElementById('closePlayersSidebar');
+const playersListPanel = document.getElementById('playersListPanel');
+const playersCount = document.getElementById('playersCount');
+const openPlayersBtn = document.getElementById('openPlayersBtn');
+const settingsPanel = document.getElementById('settingsPanel');
+const openSettingsBtn = document.getElementById('openSettingsBtn');
+const closeSettingsPanel = document.getElementById('closeSettingsPanel');
+const themeDark = document.getElementById('themeDark');
+const themeLight = document.getElementById('themeLight');
+const saveIndicator = document.getElementById('saveIndicator');
+const roomInfo = document.getElementById('roomInfo');
+const mskTimeEl = document.getElementById('mskTime');
+
+const tabIncident = document.getElementById('tabIncident');
+const tabMCI = document.getElementById('tabMCI');
+const tabMap = document.getElementById('tabMap');
+const incidentMain = document.getElementById('incidentMain');
+const mciPanel = document.getElementById('mciPanel');
+const mapPanel = document.getElementById('mapPanel');
+
+const incidentName = document.getElementById('incidentName');
+const incidentCommander = document.getElementById('incidentCommander');
+const incidentAddress = document.getElementById('incidentAddress');
+const incidentNotes = document.getElementById('incidentNotes');
+const categoriesEl = document.getElementById('categories');
+const unitsList = document.getElementById('unitsList');
+const timersContainer = document.getElementById('timers');
+const mciRow = document.getElementById('mciRow');
+
+const mapSvg = document.getElementById('mapSvg');
+const mapTemplate = document.getElementById('mapTemplate');
+const mapUnitsPanel = document.getElementById('mapUnitsPanel');
+const toolPan = document.getElementById('toolPan');
+const toolBrush = document.getElementById('toolBrush');
+const toolLine = document.getElementById('toolLine');
+const toolEraser = document.getElementById('toolEraser');
+const brushSizeInput = document.getElementById('brushSize');
+const colorSwatches = document.querySelectorAll('.color-swatch');
+
+let currentTool = 'pan';
+let brushColor = '#000000';
+let brushSize = 4;
+
+function showSaveIndicator(success = true, message = '') {
+  const text = message || (success ? '✓ Сохранено' : '✗ Ошибка');
+  saveIndicator.textContent = text;
+  saveIndicator.className = 'save-indicator show ' + (success ? 'success' : 'error');
+  setTimeout(() => saveIndicator.classList.remove('show'), 2000);
+}
+
+async function saveToRoom(key, data, showIndicator = false) {
+  if(!currentRoom) return;
+  try {
+    // Save locally first for instant UI update
+    localStorage.setItem(`room_${currentRoom}_${key}`, JSON.stringify(data));
+    
+    // Save to Supabase for sync with other users
+    const { error } = await supabase
+      .from('fire_rooms')
+      .upsert({
+        room_id: currentRoom,
+        key: key,
+        data: data,
+        updated_at: new Date().toISOString()
+      }, {
+        onConflict: 'room_id,key'
+      });
+    
+    if (error) {
+      console.error('Supabase save error:', error);
+      if(showIndicator) showSaveIndicator(false);
+      return false;
+    }
+    
+    if(showIndicator) showSaveIndicator(true);
+    return true;
+  } catch(e) {
+    console.error('Save error:', e);
+    if(showIndicator) showSaveIndicator(false);
+    return false;
+  }
+}
+
+function loadFromRoom(key, defaultValue) {
+  if(!currentRoom) return defaultValue;
+  try {
+    const item = localStorage.getItem(`room_${currentRoom}_${key}`);
+    return item ? JSON.parse(item) : defaultValue;
+  } catch(e) {
+    return defaultValue;
+  }
+}
+
+// Player system with host
+function updatePlayerPresence() {
+  if(!currentRoom || !myPlayerId) return;
+  const players = loadFromRoom('players', {});
+  players[myPlayerId] = {
+    id: myPlayerId,
+    name: userName,
+    lastSeen: Date.now(),
+    isHost: isHost
+  };
+  saveToRoom('players', players);
+}
+
+function renderPlayersList() {
+  const players = loadFromRoom('players', {});
+  const playerIds = Object.keys(players);
+  
+  playersCount.textContent = playerIds.length;
+  playersListPanel.innerHTML = '';
+  
+  if(playerIds.length === 0) {
+    playersListPanel.innerHTML = '<div class="muted">Нет игроков</div>';
+    return;
+  }
+  
+  playerIds.forEach(id => {
+    const p = players[id];
+    const isMe = id === myPlayerId;
+    const el = document.createElement('div');
+    el.style.cssText = 'padding:10px;background:var(--glass);border-radius:6px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center';
+    
+    const nameDiv = document.createElement('div');
+    nameDiv.innerHTML = `
+      <span style="color:#22c55e;margin-right:6px">●</span>
+      <strong>${escapeHtml(p.name)}</strong>
+      ${p.isHost ? ' <span style="color:var(--accent)">👑</span>' : ''}
+      ${isMe ? '<span style="opacity:0.6;font-size:11px"> (вы)</span>' : ''}
+    `;
+    el.appendChild(nameDiv);
+    
+    // Allow editing own name
+    if(isMe){
+      const editBtn = document.createElement('button');
+      editBtn.className = 'small';
+      editBtn.textContent = '✎';
+      editBtn.style.cssText = 'padding:4px 8px;font-size:11px';
+      editBtn.title = 'Изменить никнейм';
+      editBtn.onclick = () => {
+        const newName = prompt('Новый никнейм:', p.name);
+        if(newName && newName.trim()) {
+          userName = newName.trim();
+          localStorage.setItem('myUserName', userName); // Save to localStorage
+          const players = loadFromRoom('players', {});
+          players[myPlayerId].name = userName;
+          saveToRoom('players', players);
+          renderPlayersList();
+          showSaveIndicator(true, '✓ Никнейм сохранён');
+        }
+      };
+      el.appendChild(editBtn);
+    }
+    
+    // Host can kick others
+    if(isHost && !isMe){
+      const kickBtn = document.createElement('button');
+      kickBtn.className = 'small';
+      kickBtn.textContent = '🚫';
+      kickBtn.style.cssText = 'background:rgba(239,68,68,0.2);padding:4px 8px;font-size:11px';
+      kickBtn.title = 'Кикнуть игрока';
+      kickBtn.onclick = () => kickPlayer(id, p.name);
+      el.appendChild(kickBtn);
+    }
+    
+    playersListPanel.appendChild(el);
+  });
+}
+
+function kickPlayer(playerId, playerName){
+  if(!isHost) return;
+  if(!confirm(`Кикнуть ${playerName}?`)) return;
+  
+  const players = loadFromRoom('players', {});
+  delete players[playerId];
+  
+  // Add to kicked list with timestamp
+  let kicked = loadFromRoom('kicked', {});
+  kicked[playerId] = { name: playerName, time: Date.now() };
+  
+  saveToRoom('players', players, true);
+  saveToRoom('kicked', kicked, true);
+  
+  renderPlayersList();
+  showSaveIndicator(true, `✓ ${playerName} кикнут`);
+}
+
+// Check if player was kicked when updating presence
+function updatePlayerPresence() {
+  if(!currentRoom || !myPlayerId) return;
+  
+  // Check if I was kicked
+  const kicked = loadFromRoom('kicked', {});
+  if(kicked[myPlayerId]){
+    alert('Вы были кикнуты из комнаты хостом');
+    leaveRoom();
+    return;
+  }
+  
+  const players = loadFromRoom('players', {});
+  players[myPlayerId] = {
+    id: myPlayerId,
+    name: userName,
+    lastSeen: Date.now(),
+    isHost: isHost
+  };
+  
+  saveToRoom('players', players);
+}
+
+function kickPlayer(playerId) {
+  if(!isHost) return;
+  if(!confirm('Кикнуть игрока из комнаты?')) return;
+  
+  const players = loadFromRoom('players', {});
+  const kickedPlayerName = players[playerId]?.name || 'игрок';
+  delete players[playerId];
+  
+  // Add to banned list
+  let banned = loadFromRoom('banned', []);
+  banned.push(playerId);
+  saveToRoom('banned', banned);
+  
+  saveToRoom('players', players);
+  renderPlayersList();
+  showSaveIndicator(true, `✓ ${kickedPlayerName} кикнут`);
+}
+
+function leaveRoom() {
+  if(!currentRoom) return;
+  
+  const players = loadFromRoom('players', {});
+  delete players[myPlayerId];
+  saveToRoom('players', players);
+  
+  // Unsubscribe from Supabase realtime
+  if (realtimeChannel) {
+    supabase.removeChannel(realtimeChannel);
+    realtimeChannel = null;
+  }
+  
+  if(window.presenceInterval) clearInterval(window.presenceInterval);
+  if(window.playersInterval) clearInterval(window.playersInterval);
+  
+  currentRoom = null;
+  userName = null;
+  myPlayerId = null;
+  isHost = false;
+  isPeerHost = false;
+  
+  mainApp.style.display = 'none';
+  setupScreen.style.display = 'flex';
+  playersToggle.style.display = 'none';
+  playersSidebar.style.display = 'none';
+  settingsPanel.style.display = 'none';
+}
+
+// ===== PeerJS Functions =====
+function initializePeer(roomId, isBecomingHost) {
+  return new Promise((resolve, reject) => {
+    // CRITICAL FIX: Use consistent host ID for same room
+    if (isBecomingHost) {
+      myPeerId = `${roomId}-host`;
+    } else {
+      myPeerId = `${roomId}-client-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+    }
+    
+    peer = new Peer(myPeerId, { 
+      debug: 1,
+      config: {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:global.stun.twilio.com:3478' }
+        ]
+      }
+    });
+    
+    peer.on('open', (id) => {
+      console.log('✅ Peer opened:', id);
+      myPeerId = id;
+      resolve(id);
+    });
+    
+    peer.on('error', (err) => {
+      console.error('❌ Peer error:', err);
+      if (err.type === 'unavailable-id') {
+        resolve('host-exists');
+      } else {
+        reject(err);
+      }
+    });
+  });
+}
+
+function becomeHost(roomId) {
+  isPeerHost = true;
+  isHost = true;
+  console.log('👑 Стал хостом');
+  
+  peer.on('connection', (conn) => {
+    console.log('📥 Новое соединение:', conn.peer);
+    connections[conn.peer] = conn;
+    
+    conn.on('open', () => {
+      conn.send({ type: 'initial-state', incident: incState, mci: mciState });
+    });
+    
+    conn.on('data', (data) => {
+      if (data.type === 'state-update') {
+        if (data.key === 'incident') incState = data.data;
+        if (data.key === 'mci') mciState = data.data;
+        localStorage.setItem(`room_${currentRoom}_${data.key}`, JSON.stringify(data.data));
+        renderInc();
+        renderMCI();
+        broadcastToAllPeers(data);
+      }
+    });
+    
+    conn.on('close', () => {
+      delete connections[conn.peer];
+    });
+  });
+}
+
+function connectToHost(hostId) {
+  console.log('🔗 Подключаюсь к хосту:', hostId);
+  hostConnection = peer.connect(hostId, { reliable: true });
+  
+  hostConnection.on('open', () => {
+    console.log('✅ Подключён к хосту');
+  });
+  
+  hostConnection.on('data', (data) => {
+    if (data.type === 'initial-state') {
+      incState = data.incident || defaultIncident;
+      mciState = data.mci || defaultMCI;
+      renderInc();
+      renderMCI();
+    } else if (data.type === 'state-update') {
+      if (data.key === 'incident') incState = data.data;
+      if (data.key === 'mci') mciState = data.data;
+      localStorage.setItem(`room_${currentRoom}_${data.key}`, JSON.stringify(data.data));
+      renderInc();
+      renderMCI();
+    }
+  });
+  
+  hostConnection.on('close', () => {
+    alert('Соединение с хостом потеряно');
+    leaveRoom();
+  });
+}
+
+function broadcastToAllPeers(data) {
+  if (!isPeerHost) return;
+  Object.values(connections).forEach(conn => {
+    if (conn.open) conn.send(data);
+  });
+}
+
+// AUTO-JOIN - Automatically join shared room on page load
+async function autoJoinRoom() {
+  // Fixed room ID - everyone joins the same room
+  currentRoom = 'fire-ems-shared';
+  
+  // Restore saved username or generate new one
+  const savedName = localStorage.getItem('myUserName');
+  if (savedName) {
+    userName = savedName;
+    console.log('👤 Восстановлен ник:', userName);
+  } else {
+    userName = 'Пользователь-' + Math.random().toString(36).substr(2, 4).toUpperCase();
+    localStorage.setItem('myUserName', userName);
+    console.log('👤 Создан новый ник:', userName);
+  }
+  
+  myPlayerId = genId();
+  
+  try {
+    console.log('📡 Автоподключение к общей комнате...');
+    
+    // Load existing data from Supabase
+    const { data: roomData, error } = await supabase
+      .from('fire_rooms')
+      .select('*')
+      .eq('room_id', currentRoom);
+    
+    if (error) {
+      console.error('❌ Supabase load error:', error);
+      alert('Ошибка Supabase!\n\nПроверьте:\n1. Таблица fire_rooms создана\n2. RLS ОТКЛЮЧЕН\n3. Default Value колонки id: gen_random_uuid()');
+      return;
+    }
+    
+    // Load data if room exists, otherwise use defaults
+    if (roomData && roomData.length > 0) {
+      console.log('📥 Загружаю данные...');
+      roomData.forEach(row => {
+        if (row.key === 'incident') incState = row.data || defaultIncident;
+        if (row.key === 'mci') mciState = row.data || defaultMCI;
+        localStorage.setItem(`room_${currentRoom}_${row.key}`, JSON.stringify(row.data));
+      });
+    } else {
+      console.log('🆕 Первый вход - инициализация...');
+      incState = defaultIncident;
+      mciState = defaultMCI;
+      
+      // Save initial state
+      await saveToRoom('incident', incState);
+      await saveToRoom('mci', mciState);
+    }
+    
+    // Add self to players
+    const players = loadFromRoom('players', {});
+    players[myPlayerId] = { id: myPlayerId, name: userName, lastSeen: Date.now() };
+    await saveToRoom('players', players);
+    
+    // Subscribe to realtime changes
+    console.log('🔔 Подписываюсь на обновления...');
+    
+    // Use unique channel name with timestamp to avoid conflicts
+    const channelName = `fire-room-${currentRoom}-${Date.now()}`;
+    
+    realtimeChannel = supabase
+      .channel(channelName, {
+        config: {
+          broadcast: { self: true },
+          presence: { key: myPlayerId }
+        }
+      })
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'fire_rooms',
+          filter: `room_id=eq.${currentRoom}`
+        },
+        (payload) => {
+          console.log('📨 Получено обновление:', payload.eventType, payload.new?.key);
+          
+          if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
+            const { key, data } = payload.new;
+            
+            // Update local state
+            if (key === 'incident') {
+              incState = data;
+              renderInc();
+              // Update map when incident changes
+              if (incState.map && incState.map.template) {
+                mapTemplate.value = incState.map.template;
+                drawTemplate(incState.map.template);
+              }
+              renderDrawings();
+              renderMapUnits();
+              renderMapUnitsPanel();
+            } else if (key === 'mci') {
+              mciState = data;
+              renderMCI();
+            } else if (key === 'players') {
+              localStorage.setItem(`room_${currentRoom}_players`, JSON.stringify(data));
+              renderPlayersList();
+            }
+            
+            localStorage.setItem(`room_${currentRoom}_${key}`, JSON.stringify(data));
+          }
+        }
+      )
+      .subscribe((status, err) => {
+        console.log('✅ Supabase subscription:', status);
+        if (err) console.error('❌ Subscription error:', err);
+        
+        if (status === 'CHANNEL_ERROR') {
+          console.log('🔄 Переподключение через 5 сек...');
+          setTimeout(() => {
+            console.log('🔄 Переподключаюсь...');
+            location.reload(); // Simple but effective
+          }, 5000);
+        }
+      });
+    
+    // Show main app
+    mainApp.style.display = 'block';
+    playersToggle.style.display = 'block';
+    roomInfo.textContent = `Fire/EMS Board - Онлайн`;
+    
+    init();
+    renderPlayersList();
+    showSaveIndicator(true, '✓ Подключились!');
+    
+    // Start heartbeat to update lastSeen
+    setInterval(() => {
+      if (currentRoom && myPlayerId) {
+        const players = loadFromRoom('players', {});
+        if (players[myPlayerId]) {
+          players[myPlayerId].lastSeen = Date.now();
+          saveToRoom('players', players);
+        }
+      }
+    }, 10000); // Update every 10 seconds
+    
+    // Auto-cleanup disabled - use manual button instead
+    
+  } catch (error) {
+    console.error('❌ Ошибка подключения:', error);
+    alert('Ошибка Supabase!\n\n' + error.message + '\n\nПроверьте консоль (F12) для деталей');
+  }
+}
+
+// Auto-join on page load
+window.addEventListener('DOMContentLoaded', () => {
+  autoJoinRoom();
+});
+
+leaveRoomBtn.addEventListener('click', () => {
+  if(confirm('Выйти?')) leaveRoom();
+});
+
+window.addEventListener('beforeunload', () => {
+  if(currentRoom && myPlayerId) {
+    // Use synchronous removal + sendBeacon for reliability
+    const players = loadFromRoom('players', {});
+    delete players[myPlayerId];
+    localStorage.setItem(`room_${currentRoom}_players`, JSON.stringify(players));
+    
+    // Send to Supabase using fetch with keepalive
+    fetch(`${SUPABASE_URL}/rest/v1/fire_rooms?on_conflict=room_id,key`, {
+      method: 'POST',
+      keepalive: true, // Important for beforeunload
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        'Prefer': 'resolution=merge-duplicates'
+      },
+      body: JSON.stringify({
+        room_id: currentRoom,
+        key: 'players',
+        data: players,
+        updated_at: new Date().toISOString()
+      })
+    });
+  }
+});
+
+window.addEventListener('storage', (e) => {
+  if(!currentRoom) return;
+  if(e.key === `room_${currentRoom}_incident`) {
+    incState = loadFromRoom('incident', defaultIncident);
+    renderInc();
+    showSaveIndicator(true, '🔄');
+  } else if(e.key === `room_${currentRoom}_mci`) {
+    mciState = loadFromRoom('mci', defaultMCI);
+    renderMCI();
+    showSaveIndicator(true, '🔄');
+  } else if(e.key === `room_${currentRoom}_players`) {
+    renderPlayersList();
+  }
+});
+
+// Players panel toggle
+playersToggle.addEventListener('click', () => {
+  playersSidebar.classList.add('open');
+});
+
+openPlayersBtn.addEventListener('click', () => {
+  playersSidebar.classList.add('open');
+});
+
+closePlayersSidebar.addEventListener('click', () => {
+  playersSidebar.style.display = 'none';
+});
+
+// Kick inactive players button
+document.getElementById('kickInactiveBtn').addEventListener('click', () => {
+  const players = loadFromRoom('players', {});
+  const now = Date.now();
+  let removed = 0;
+  
+  Object.keys(players).forEach(id => {
+    if (now - players[id].lastSeen > 30000) { // Older than 30 seconds
+      console.log('🧹 Manually removing inactive:', players[id].name);
+      delete players[id];
+      removed++;
+    }
+  });
+  
+  if (removed > 0) {
+    saveToRoom('players', players);
+    renderPlayersList();
+    showSaveIndicator(true, `✓ Удалено ${removed} неактивных`);
+  } else {
+    showSaveIndicator(true, '✓ Нет неактивных игроков');
+  }
+});
+
+// Settings panel toggle
+openSettingsBtn.addEventListener('click', () => {
+  settingsPanel.classList.add('open');
+});
+
+closeSettingsPanel.addEventListener('click', () => {
+  settingsPanel.style.display = 'none';
+});
+
+// Preset Modal Tab Switching
+const presetTabs = {
+  builtin: document.getElementById('presetTabBuiltin'),
+  custom: document.getElementById('presetTabCustom'),
+  units: document.getElementById('presetTabUnits')
+};
+
+const presetContents = {
+  builtin: document.getElementById('presetContentBuiltin'),
+  custom: document.getElementById('presetContentCustom'),
+  units: document.getElementById('presetContentUnits')
+};
+
+function switchPresetTab(tabName) {
+  // Update tab buttons
+  Object.keys(presetTabs).forEach(key => {
+    if (key === tabName) {
+      presetTabs[key].style.cssText = 'border-bottom:2px solid var(--accent);padding:8px 16px;background:transparent';
+    } else {
+      presetTabs[key].style.cssText = 'padding:8px 16px;background:transparent';
+    }
+  });
+  
+  // Update content
+  Object.keys(presetContents).forEach(key => {
+    presetContents[key].style.display = key === tabName ? 'block' : 'none';
+  });
+  
+  // Render lists when switching
+  if (tabName === 'custom' || tabName === 'units') {
+    renderCustomPresetsList();
+  }
+}
+
+presetTabs.builtin.addEventListener('click', () => switchPresetTab('builtin'));
+presetTabs.custom.addEventListener('click', () => switchPresetTab('custom'));
+presetTabs.units.addEventListener('click', () => switchPresetTab('units'));
+
+// Load custom presets from localStorage
+function loadCustomPresets() {
+  const incidentPresets = JSON.parse(localStorage.getItem('customIncidentPresets') || '[]');
+  const unitPresets = JSON.parse(localStorage.getItem('customUnitPresets') || '[]');
+  return { incidentPresets, unitPresets };
+}
+
+// Save custom presets to localStorage
+function saveCustomPresets(incidentPresets, unitPresets) {
+  localStorage.setItem('customIncidentPresets', JSON.stringify(incidentPresets));
+  localStorage.setItem('customUnitPresets', JSON.stringify(unitPresets));
+}
+
+// Render custom presets lists
+function renderCustomPresetsList() {
+  const { incidentPresets, unitPresets } = loadCustomPresets();
+  
+  // Render incident presets
+  const incList = document.getElementById('customIncidentPresetsList');
+  incList.innerHTML = '';
+  
+  if (incidentPresets.length === 0) {
+    incList.innerHTML = '<div style="padding:8px;color:var(--muted);font-size:12px">Нет сохранённых пресетов</div>';
+  } else {
+    incidentPresets.forEach((preset, idx) => {
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex;gap:8px;align-items:center;padding:8px;background:var(--glass);border-radius:6px;margin-bottom:6px';
+      div.innerHTML = `
+        <button class="small" style="flex:1;text-align:left" onclick="loadIncidentPreset(${idx})">
+          ⭐ ${escapeHtml(preset.name)}
+        </button>
+        <button class="small" style="background:rgba(239,68,68,0.2);padding:6px 10px" onclick="deleteIncidentPreset(${idx})">
+          🗑️
+        </button>
+      `;
+      incList.appendChild(div);
+    });
+  }
+  
+  // Render unit presets
+  const unitList = document.getElementById('customUnitPresetsList');
+  unitList.innerHTML = '';
+  
+  if (unitPresets.length === 0) {
+    unitList.innerHTML = '<div style="padding:8px;color:var(--muted);font-size:12px">Нет сохранённых наборов</div>';
+  } else {
+    unitPresets.forEach((preset, idx) => {
+      const div = document.createElement('div');
+      div.style.cssText = 'display:flex;gap:8px;align-items:center;padding:8px;background:var(--glass);border-radius:6px;margin-bottom:6px';
+      div.innerHTML = `
+        <button class="small" style="flex:1;text-align:left" onclick="loadUnitPreset(${idx})">
+          ⭐ ${escapeHtml(preset.name)} (${preset.units.length} юнитов)
+        </button>
+        <button class="small" style="background:rgba(239,68,68,0.2);padding:6px 10px" onclick="deleteUnitPreset(${idx})">
+          🗑️
+        </button>
+      `;
+      unitList.appendChild(div);
+    });
+  }
+}
+
+// Save current incident as preset
+document.getElementById('saveCurrentIncident').addEventListener('click', () => {
+  const name = prompt('Название пресета:');
+  if (!name || !name.trim()) return;
+  
+  const preset = {
+    name: name.trim(),
+    categories: incState.categories.map(cat => ({
+      id: cat.id,
+      name: cat.name,
+      tasks: cat.tasks.map(t => ({ id: t.id, text: t.text, done: false }))
+    })),
+    timestamp: Date.now()
+  };
+  
+  const { incidentPresets, unitPresets } = loadCustomPresets();
+  incidentPresets.push(preset);
+  saveCustomPresets(incidentPresets, unitPresets);
+  renderCustomPresetsList();
+  showSaveIndicator(true, '✓ Пресет сохранён!');
+});
+
+// Save current units as preset
+document.getElementById('saveCurrentUnits').addEventListener('click', () => {
+  const name = prompt('Название набора отрядов:');
+  if (!name || !name.trim()) return;
+  
+  const units = Object.values(incState.units).map(u => ({
+    id: u.id,
+    name: u.name,
+    type: u.type,
+    status: u.status
+  }));
+  
+  if (units.length === 0) {
+    alert('Нет отрядов для сохранения!');
+    return;
+  }
+  
+  const preset = {
+    name: name.trim(),
+    units: units,
+    timestamp: Date.now()
+  };
+  
+  const { incidentPresets, unitPresets } = loadCustomPresets();
+  unitPresets.push(preset);
+  saveCustomPresets(incidentPresets, unitPresets);
+  renderCustomPresetsList();
+  showSaveIndicator(true, '✓ Набор сохранён!');
+});
+
+// Load incident preset
+window.loadIncidentPreset = function(idx) {
+  const { incidentPresets } = loadCustomPresets();
+  const preset = incidentPresets[idx];
+  if (!preset) return;
+  
+  if (!confirm(`Загрузить пресет "${preset.name}"?\n\nТекущие категории будут заменены!`)) return;
+  
+  incState.categories = preset.categories.map(cat => ({
+    id: genId(),
+    name: cat.name,
+    tasks: cat.tasks.map(t => ({ id: genId(), text: t.text, done: false }))
+  }));
+  
+  saveToRoom('incident', incState);
+  renderInc();
+  document.getElementById('presetModal').style.display = 'none';
+  showSaveIndicator(true, `✓ Загружен: ${preset.name}`);
+};
+
+// Load unit preset
+window.loadUnitPreset = function(idx) {
+  const { unitPresets } = loadCustomPresets();
+  const preset = unitPresets[idx];
+  if (!preset) return;
+  
+  if (!confirm(`Загрузить набор "${preset.name}"?\n\nТекущие отряды будут заменены!`)) return;
+  
+  incState.units = {};
+  preset.units.forEach(u => {
+    const newId = genId();
+    incState.units[newId] = {
+      id: newId,
+      name: u.name,
+      type: u.type,
+      status: u.status || 'available'
+    };
+  });
+  
+  saveToRoom('incident', incState);
+  renderInc();
+  renderMapUnitsPanel();
+  document.getElementById('presetModal').style.display = 'none';
+  showSaveIndicator(true, `✓ Загружен: ${preset.name}`);
+};
+
+// Delete incident preset
+window.deleteIncidentPreset = function(idx) {
+  const { incidentPresets, unitPresets } = loadCustomPresets();
+  if (!confirm(`Удалить пресет "${incidentPresets[idx].name}"?`)) return;
+  
+  incidentPresets.splice(idx, 1);
+  saveCustomPresets(incidentPresets, unitPresets);
+  renderCustomPresetsList();
+  showSaveIndicator(true, '✓ Пресет удалён');
+};
+
+// Delete unit preset
+window.deleteUnitPreset = function(idx) {
+  const { incidentPresets, unitPresets } = loadCustomPresets();
+  if (!confirm(`Удалить набор "${unitPresets[idx].name}"?`)) return;
+  
+  unitPresets.splice(idx, 1);
+  saveCustomPresets(incidentPresets, unitPresets);
+  renderCustomPresetsList();
+  showSaveIndicator(true, '✓ Набор удалён');
+};
+
+// Export incident presets
+document.getElementById('exportIncidentPresets').addEventListener('click', () => {
+  const { incidentPresets } = loadCustomPresets();
+  if (incidentPresets.length === 0) {
+    alert('Нет пресетов для экспорта!');
+    return;
+  }
+  
+  const data = {
+    version: '7.1',
+    type: 'incidents',
+    exported: new Date().toISOString(),
+    presets: incidentPresets
+  };
+  
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fire-ems-incidents-${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showSaveIndicator(true, '✓ Пресеты инцидентов скачаны!');
+});
+
+// Import incident presets
+document.getElementById('importIncidentPresets').addEventListener('click', () => {
+  document.getElementById('importIncidentFile').click();
+});
+
+document.getElementById('importIncidentFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    try {
+      const data = JSON.parse(event.target.result);
+      
+      if (!data.presets || !Array.isArray(data.presets)) {
+        alert('Неверный формат файла!');
+        return;
+      }
+      
+      if (confirm(`Импортировать ${data.presets.length} пресетов инцидентов?\n\nТекущие пресеты будут объединены.`)) {
+        const { incidentPresets, unitPresets } = loadCustomPresets();
+        saveCustomPresets([...incidentPresets, ...data.presets], unitPresets);
+        renderCustomPresetsList();
+        showSaveIndicator(true, '✓ Пресеты импортированы!');
+      }
+    } catch (err) {
+      alert('Ошибка чтения файла: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// Export unit presets
+document.getElementById('exportUnitPresets').addEventListener('click', () => {
+  const { unitPresets } = loadCustomPresets();
+  if (unitPresets.length === 0) {
+    alert('Нет наборов для экспорта!');
+    return;
+  }
+  
+  const data = {
+    version: '7.1',
+    type: 'units',
+    exported: new Date().toISOString(),
+    presets: unitPresets
+  };
+  
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `fire-ems-units-${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showSaveIndicator(true, '✓ Наборы юнитов скачаны!');
+});
+
+// Import unit presets
+document.getElementById('importUnitPresets').addEventListener('click', () => {
+  document.getElementById('importUnitFile').click();
+});
+
+document.getElementById('importUnitFile').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  
+  const reader = new FileReader();
+  reader.onload = (event) => {
+    try {
+      const data = JSON.parse(event.target.result);
+      
+      if (!data.presets || !Array.isArray(data.presets)) {
+        alert('Неверный формат файла!');
+        return;
+      }
+      
+      if (confirm(`Импортировать ${data.presets.length} наборов юнитов?\n\nТекущие наборы будут объединены.`)) {
+        const { incidentPresets, unitPresets } = loadCustomPresets();
+        saveCustomPresets(incidentPresets, [...unitPresets, ...data.presets]);
+        renderCustomPresetsList();
+        showSaveIndicator(true, '✓ Наборы импортированы!');
+      }
+    } catch (err) {
+      alert('Ошибка чтения файла: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+// Theme switcher
+themeDark.addEventListener('click', () => {
+  document.documentElement.setAttribute('data-theme', 'dark');
+  localStorage.setItem('theme', 'dark');
+  showSaveIndicator(true, '🌙 Тёмная тема');
+});
+
+themeLight.addEventListener('click', () => {
+  document.documentElement.setAttribute('data-theme', 'light');
+  localStorage.setItem('theme', 'light');
+  showSaveIndicator(true, '☀️ Светлая тема');
+});
+
+// Load saved theme
+const savedTheme = localStorage.getItem('theme') || 'dark';
+document.documentElement.setAttribute('data-theme', savedTheme);
+
+// Tabs
+function setTab(t){
+  tabIncident.classList.toggle('active', t==='incident');
+  tabMCI.classList.toggle('active', t==='mci');
+  tabMap.classList.toggle('active', t==='map');
+  incidentMain.style.display = t==='incident' ? 'block' : 'none';
+  mciPanel.style.display = t==='mci' ? 'block' : 'none';
+  mapPanel.style.display = t==='map' ? 'block' : 'none';
+  if(t==='map') drawTemplate(incState.map?.template || 'blank');
+}
+
+tabIncident.addEventListener('click', ()=> setTab('incident'));
+tabMCI.addEventListener('click', ()=> setTab('mci'));
+tabMap.addEventListener('click', ()=> setTab('map'));
+
+// Continue with renderInc, renderCategories, etc... (will add in next part due to length)
+
+function renderInc(){
+  incidentName.value = incState.name || '';
+  incidentCommander.value = incState.commander || '';
+  incidentAddress.value = incState.address || '';
+  incidentNotes.value = incState.notes || '';
+  renderUnits();
+  renderTimers();
+  renderCategories();
+}
+
+function renderUnits(){
+  unitsList.innerHTML = '';
+  const units = incState.units || {};
+  if(Object.keys(units).length === 0){
+    unitsList.innerHTML = '<div class="muted">Нет отрядов</div>';
+    return;
+  }
+  Object.keys(units).forEach(id=>{
+    const u = units[id];
+    const el = document.createElement('div'); 
+    el.className='team'; 
+    el.draggable = true;
+    
+    // Цвет статуса
+    const statusColors = {
+      'В пути': '#fbbf24',
+      'Доступен': '#22c55e',
+      'Занят': '#ef4444'
+    };
+    const statusColor = statusColors[u.status] || '#94a3b8';
+    
+    el.innerHTML = `
+      <div style="flex:1">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <div style="width:8px;height:8px;border-radius:50%;background:${statusColor}"></div>
+          <strong>${escapeHtml(u.name)}</strong>
+        </div>
+        <div style="font-size:11px;color:var(--muted)">${escapeHtml(u.type)} • ${escapeHtml(u.status || 'В пути')}</div>
+        <div style="display:flex;gap:4px;margin-top:6px">
+          <button class="status-btn ${u.status==='В пути'?'active':''}" onclick="changeUnitStatus('${id}','В пути')" title="В пути"><span style="font-size:9px">В ПУТИ</span></button>
+          <button class="status-btn ${u.status==='Доступен'?'active':''}" onclick="changeUnitStatus('${id}','Доступен')" title="Доступен"><span style="font-size:9px">ДОСТУПЕН</span></button>
+          <button class="status-btn ${u.status==='Занят'?'active':''}" onclick="changeUnitStatus('${id}','Занят')" title="Занят"><span style="font-size:9px">ЗАНЯТ</span></button>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px">
+        <button class="btn-icon" onclick="openUnitModal('${id}')">✎</button>
+        <button class="btn-icon" onclick="deleteUnitQuick('${id}')">🗑</button>
+      </div>
+    `;
+    
+    el.addEventListener('dragstart', ev=>{
+      ev.dataTransfer.setData('text/plain', JSON.stringify({type:'unit', id, mapUnit: true}));
+      el.classList.add('dragging');
+    });
+    el.addEventListener('dragend', ()=> el.classList.remove('dragging'));
+
+    unitsList.appendChild(el);
+  });
+}
+
+// Status change functions
+function changeUnitStatus(unitId, newStatus){
+  if(incState.units[unitId]){
+    incState.units[unitId].status = newStatus;
+    saveToRoom('incident', incState, true);
+    renderUnits();
+    renderCategories();
+  }
+}
+
+function deleteUnitQuick(unitId){
+  if(!confirm('Удалить отряд?')) return;
+  delete incState.units[unitId];
+  if(incState.map && incState.map.units) delete incState.map.units[unitId];
+  saveToRoom('incident', incState, true);
+  renderUnits();
+  renderMapUnitsPanel();
+  renderMapUnits();
+}
+
+const modal = document.getElementById('modal');
+const modalClose = document.getElementById('modalClose');
+const btnAddUnit = document.getElementById('btnAddUnit');
+const btnAddUnitMap = document.getElementById('btnAddUnitMap');
+const unitName = document.getElementById('unitName');
+const unitType = document.getElementById('unitType');
+const unitStatus = document.getElementById('unitStatus');
+const saveUnitBtn = document.getElementById('saveUnit');
+const delUnit = document.getElementById('delUnit');
+const modalTitle = document.getElementById('modalTitle');
+
+let editingUnitId = null;
+
+btnAddUnit.addEventListener('click', ()=> openUnitModal());
+btnAddUnitMap.addEventListener('click', ()=> openUnitModal());
+
+function openUnitModal(id){
+  editingUnitId = id || null;
+  if(editingUnitId && incState.units[editingUnitId]){
+    const u = incState.units[editingUnitId];
+    unitName.value = u.name;
+    unitType.value = u.type;
+    unitStatus.value = u.status || 'В пути';
+    modalTitle.textContent = 'Редактировать';
+    delUnit.style.display = 'inline-block';
+  } else {
+    unitName.value = '';
+    unitType.value = 'Engine';
+    unitStatus.value = 'В пути';
+    modalTitle.textContent = 'Добавить отряд';
+    delUnit.style.display = 'none';
+  }
+  modal.style.display = 'flex';
+}
+
+modalClose.addEventListener('click', ()=> modal.style.display = 'none');
+modal.addEventListener('click', (e) => {
+  if(e.target === modal) modal.style.display = 'none';
+});
+
+saveUnitBtn.addEventListener('click', ()=>{
+  const payload = { name: unitName.value || 'Unnamed', type: unitType.value, status: unitStatus.value };
+  if(editingUnitId){
+    incState.units[editingUnitId] = payload;
+  } else {
+    incState.units[genId()] = payload;
+  }
+  saveToRoom('incident', incState, true);
+  renderUnits();
+  renderMapUnitsPanel();
+  renderCategories(); // Re-render categories to update task assignments
+  modal.style.display = 'none';
+  showSaveIndicator(true, '✓ Отряд сохранён');
+});
+
+delUnit.addEventListener('click', ()=>{
+  if(!editingUnitId) return;
+  if(!confirm('Удалить?')) return;
+  
+  // Remove from units list
+  delete incState.units[editingUnitId];
+  
+  // Remove from map if present
+  if(incState.map && incState.map.units && incState.map.units[editingUnitId]){
+    delete incState.map.units[editingUnitId];
+  }
+  
+  saveToRoom('incident', incState, true);
+  renderUnits();
+  renderMapUnitsPanel();
+  renderMapUnits(); // Update map display
+  modal.style.display = 'none';
+  showSaveIndicator(true, '✓ Отряд удалён');
+});
+
+// Categories
+document.getElementById('addCategoryBtn').addEventListener('click', ()=>{
+  const title = prompt('Название категории');
+  if(!title) return;
+  incState.categories.push({ id: genId(), name: title, title: title, tasks: [] });
+  saveToRoom('incident', incState);
+  renderCategories();
+});
+
+function renderCategories(){
+  categoriesEl.innerHTML = '';
+  const cats = incState.categories || [];
+  if(cats.length === 0){ 
+    categoriesEl.innerHTML = '<div class="muted">Нет категорий</div>'; 
+    return; 
+  }
+  
+  cats.forEach((cat, catIndex)=>{
+    const c = document.createElement('div'); 
+    c.className='category'; 
+    c.dataset.id = cat.id;
+    c.draggable = true;
+    
+    const header = document.createElement('h3'); 
+    header.innerHTML = `<span>${escapeHtml(cat.name || cat.title || 'Категория')}</span>`;
+    
+    const ctrls = document.createElement('div');
+    const editBtn = document.createElement('button'); 
+    editBtn.className='btn-icon'; 
+    editBtn.textContent='✎'; 
+    editBtn.onclick = ()=> {
+      const nv = prompt('Новое название', cat.name || cat.title);
+      if(nv) {
+        cat.name = nv;
+        cat.title = nv; // Поддержка обоих полей
+        saveToRoom('incident', incState);
+        renderCategories();
+      }
+    };
+    const delBtn = document.createElement('button'); 
+    delBtn.className='btn-icon'; 
+    delBtn.textContent='🗑'; 
+    delBtn.onclick = ()=> {
+      if(confirm('Удалить?')) {
+        incState.categories = incState.categories.filter(c=>c.id!==cat.id);
+        saveToRoom('incident', incState);
+        renderCategories();
+      }
+    };
+    ctrls.appendChild(editBtn); 
+    ctrls.appendChild(delBtn);
+    header.appendChild(ctrls);
+    c.appendChild(header);
+
+    c.addEventListener('dragstart', ev=>{
+      ev.dataTransfer.setData('text/plain', JSON.stringify({type:'category', catId: cat.id, catIndex}));
+      c.classList.add('dragging');
+    });
+    c.addEventListener('dragend', ()=> c.classList.remove('dragging'));
+
+    const tasksWrap = document.createElement('div');
+    tasksWrap.className = 'tasks-wrap';
+
+    c.addEventListener('dragover', ev=>{
+      ev.preventDefault();
+      c.classList.add('drag-over');
+    });
+    c.addEventListener('dragleave', ev => {
+      if (!c.contains(ev.relatedTarget)) c.classList.remove('drag-over');
+    });
+    c.addEventListener('drop', ev=>{
+      ev.preventDefault();
+      c.classList.remove('drag-over');
+      const dt = ev.dataTransfer.getData('text/plain'); 
+      if(!dt) return;
+      let parsed; 
+      try{ parsed = JSON.parse(dt); } catch(e) { return; }
+      
+      if(parsed.type === 'task'){
+        const { taskId, fromCat } = parsed;
+        if(fromCat === cat.id) return;
+        const from = incState.categories.find(c=>c.id===fromCat);
+        if(!from) return;
+        const idx = from.tasks.findIndex(t=>t.id===taskId);
+        if(idx === -1) return;
+        const [task] = from.tasks.splice(idx, 1);
+        cat.tasks = cat.tasks || [];
+        cat.tasks.unshift(task);
+        saveToRoom('incident', incState);
+        renderCategories();
+      } else if(parsed.type === 'category'){
+        const dropTarget = ev.target;
+        const isHeaderArea = header === dropTarget || header.contains(dropTarget);
+        if(isHeaderArea){
+          const { catIndex: fromIndex } = parsed;
+          if(fromIndex === catIndex) return;
+          const [movedCat] = incState.categories.splice(fromIndex, 1);
+          incState.categories.splice(catIndex, 0, movedCat);
+          saveToRoom('incident', incState);
+          renderCategories();
+        }
+      }
+    });
+
+    (cat.tasks||[]).forEach(t=>{
+      const tEl = document.createElement('div'); 
+      tEl.className='task'; 
+      tEl.draggable = true;
+      
+      const left = document.createElement('div'); 
+      left.className='left';
+      
+      // Task header with checkbox
+      const taskHeader = document.createElement('div');
+      taskHeader.style.cssText = 'display:flex;align-items:center;gap:8px';
+      
+      const checkbox = document.createElement('button');
+      checkbox.className = 'task-checkbox';
+      checkbox.innerHTML = t.completed ? '☑' : '☐';
+      checkbox.title = t.completed ? 'Отметить как невыполненную' : 'Отметить как выполненную';
+      checkbox.onclick = (e) => {
+        e.stopPropagation();
+        t.completed = !t.completed;
+        saveToRoom('incident', incState, true);
+        renderCategories();
+      };
+      
+      const titleSpan = document.createElement('span');
+      titleSpan.textContent = t.title;
+      if(t.completed) {
+        titleSpan.style.textDecoration = 'line-through';
+        titleSpan.style.opacity = '0.6';
+      }
+      
+      taskHeader.appendChild(checkbox);
+      taskHeader.appendChild(titleSpan);
+      left.appendChild(taskHeader);
+      
+      // Add completed class to task element
+      if(t.completed) tEl.classList.add('completed');
+      
+      // Show assigned units with type and status
+      if(t.assigned && t.assigned.length > 0){
+        const assignedWrap = document.createElement('div');
+        assignedWrap.style.marginTop = '4px';
+        t.assigned.forEach(uid=>{
+          const unit = incState.units?.[uid];
+          if(!unit) return;
+          const badge = document.createElement('span');
+          badge.className = 'assigned-item';
+          badge.innerHTML = `<strong>${escapeHtml(unit.name)}</strong><br><span style="font-size:9px">${escapeHtml(unit.type)} • ${escapeHtml(unit.status || 'В пути')}</span>`;
+          const removeBtn = document.createElement('button');
+          removeBtn.className = 'btn-icon';
+          removeBtn.textContent = '✖';
+          removeBtn.style.cssText = 'padding:0 4px;margin-left:4px;font-size:10px';
+          removeBtn.onclick = (e)=>{
+            e.stopPropagation();
+            t.assigned = t.assigned.filter(id=>id!==uid);
+            saveToRoom('incident', incState);
+            renderCategories();
+          };
+          badge.appendChild(removeBtn);
+          assignedWrap.appendChild(badge);
+        });
+        left.appendChild(assignedWrap);
+      }
+      
+      const right = document.createElement('div'); 
+      right.style.display='flex'; 
+      right.style.gap='4px';
+      
+      const editTaskBtn = document.createElement('button'); 
+      editTaskBtn.className='btn-icon'; 
+      editTaskBtn.textContent='✎';
+      editTaskBtn.onclick = ()=> {
+        const nv = prompt('Редактировать', t.title);
+        if(nv) {
+          t.title = nv;
+          saveToRoom('incident', incState);
+          renderCategories();
+        }
+      };
+      const delTaskBtn = document.createElement('button'); 
+      delTaskBtn.className='btn-icon'; 
+      delTaskBtn.textContent='🗑';
+      delTaskBtn.onclick = ()=> {
+        if(confirm('Удалить?')) {
+          cat.tasks = cat.tasks.filter(x=>x.id!==t.id);
+          saveToRoom('incident', incState);
+          renderCategories();
+        }
+      };
+      right.appendChild(editTaskBtn); 
+      right.appendChild(delTaskBtn);
+      tEl.appendChild(left); 
+      tEl.appendChild(right);
+
+      tEl.addEventListener('dragstart', ev=>{
+        ev.dataTransfer.setData('text/plain', JSON.stringify({type:'task', taskId: t.id, fromCat: cat.id}));
+        tEl.classList.add('dragging');
+        ev.stopPropagation();
+      });
+      tEl.addEventListener('dragend', ()=> tEl.classList.remove('dragging'));
+
+      // Accept unit drops
+      tEl.addEventListener('dragover', ev=>{ 
+        ev.preventDefault(); 
+        tEl.style.background = 'rgba(34,197,94,0.1)';
+      });
+      tEl.addEventListener('dragleave', ()=>{ 
+        tEl.style.background = '';
+      });
+      tEl.addEventListener('drop', ev=>{
+        tEl.style.background = '';
+        const data = ev.dataTransfer.getData('text/plain');
+        if(!data) return;
+        let parsed;
+        try{ parsed = JSON.parse(data); } catch(e) { return; }
+        
+        if(parsed.type === 'unit'){
+          ev.preventDefault();
+          ev.stopPropagation();
+          t.assigned = t.assigned || [];
+          if(!t.assigned.includes(parsed.id)){
+            t.assigned.push(parsed.id);
+            saveToRoom('incident', incState);
+            renderCategories();
+            showSaveIndicator(true, '✓ Отряд назначен');
+          }
+        }
+      });
+
+      tasksWrap.appendChild(tEl);
+    });
+
+    const addTaskBtn = document.createElement('button'); 
+    addTaskBtn.className='small'; 
+    addTaskBtn.textContent='+ Задача';
+    addTaskBtn.addEventListener('click', ()=> {
+      const text = prompt('Название');
+      if(text) {
+        cat.tasks = cat.tasks || [];
+        cat.tasks.push({ id: genId(), title: text, assigned: [] });
+        saveToRoom('incident', incState);
+        renderCategories();
+      }
+    });
+
+    c.appendChild(tasksWrap);
+    c.appendChild(addTaskBtn);
+    categoriesEl.appendChild(c);
+  });
+}
+
+// Timers
+function renderTimers(){
+  timersContainer.innerHTML = '';
+  const timers = incState.timers || {};
+  if(Object.keys(timers).length === 0){
+    timersContainer.innerHTML = '<div class="muted">Нет таймеров</div>';
+    return;
+  }
+  Object.keys(timers).forEach(id=>{
+    const t = timers[id];
+    let elapsed = Number(t.elapsed || 0);
+    if(t.running && t.startedAt) elapsed = Date.now() - Number(t.startedAt);
+    
+    const el = document.createElement('div'); 
+    el.className='team';
+    el.style.flexDirection='column';
+    el.style.alignItems='flex-start';
+    el.innerHTML = `<div style="font-size:16px;font-weight:700">${formatMs(elapsed)}</div><div style="font-size:11px;color:var(--muted)">${escapeHtml(t.name || 'Таймер')}</div>`;
+    
+    const btns = document.createElement('div');
+    btns.style.display = 'flex';
+    btns.style.gap = '4px';
+    btns.style.marginTop = '8px';
+    
+    ['▶','⏸','⟲','✖'].forEach((icon,i)=>{
+      const b = document.createElement('button');
+      b.className='small';
+      b.textContent=icon;
+      b.onclick = ()=>{
+        if(i===0 && !t.running){ t.running=true; t.startedAt=Date.now()-(t.elapsed||0); }
+        else if(i===1 && t.running){ t.elapsed=Date.now()-t.startedAt; t.running=false; t.startedAt=null; }
+        else if(i===2){ t.running=false; t.elapsed=0; t.startedAt=null; }
+        else if(i===3 && confirm('Удалить?')){ delete incState.timers[id]; }
+        saveToRoom('incident',incState);
+        renderTimers();
+      };
+      btns.appendChild(b);
+    });
+    el.appendChild(btns);
+    timersContainer.appendChild(el);
+  });
+}
+
+document.getElementById('addElapsed').addEventListener('click', ()=>{
+  const name = prompt('Имя таймера');
+  incState.timers[genId()] = { name:name||'', running:false, startedAt:null, elapsed:0 };
+  saveToRoom('incident', incState);
+  renderTimers();
+});
+
+setInterval(renderTimers, 1000);
+
+// MCI
+function renderMCI(){
+  if(!mciState.counters) mciState.counters = { minor:0, delayed:0, immediate:0, deceased:0 };
+  if(!mciState.notesBox) mciState.notesBox = { minor:'', delayed:'', immediate:'', deceased:'' };
+  
+  mciRow.innerHTML = '';
+  [{k:'minor',e:'🟢',t:'Лёгкие'},{k:'delayed',e:'🟡',t:'Средние'},{k:'immediate',e:'🔴',t:'Тяжелые'},{k:'deceased',e:'⚫',t:'Умерли'}].forEach(it=>{
+    const card = document.createElement('div'); 
+    card.style.cssText = 'min-width:200px;padding:12px;background:var(--card);border:1px solid var(--border);border-radius:8px';
+    card.innerHTML = `
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+        <div>${it.e} <strong>${it.t}</strong></div>
+        <div style="font-weight:700">${mciState.counters[it.k]||0}</div>
+      </div>
+      <div style="margin-bottom:8px">
+        <label>Заметки</label>
+        <textarea id="mci_note_${it.k}" placeholder="..." style="min-height:60px">${mciState.notesBox[it.k]||''}</textarea>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="small mci-btn" data-kind="${it.k}" data-delta="1">+</button>
+        <button class="small mci-btn" data-kind="${it.k}" data-delta="-1">-</button>
+      </div>`;
+    mciRow.appendChild(card);
+  });
+  
+  mciRow.querySelectorAll('.mci-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const k = b.dataset.kind;
+      const next = Math.max(0, (mciState.counters[k] || 0) + Number(b.dataset.delta));
+      mciState.counters[k] = next;
+      saveToRoom('mci', mciState);
+      renderMCI();
+    });
+  });
+  
+  ['minor','delayed','immediate','deceased'].forEach(k=>{
+    const ta = document.getElementById('mci_note_'+k);
+    if(ta){
+      ta.addEventListener('change', ()=>{
+        mciState.notesBox[k] = ta.value || '';
+        saveToRoom('mci', mciState);
+      });
+    }
+  });
+}
+
+// Reset Board
+const resetBoardBtn = document.getElementById('resetBoard');
+const clearUnitsBtn = document.getElementById('clearUnitsBtn');
+
+resetBoardBtn.addEventListener('click', ()=>{
+  if(!confirm('Очистить всю доску?')) return;
+  incState = JSON.parse(JSON.stringify(defaultIncident));
+  saveToRoom('incident', incState, true);
+  renderInc();
+  renderMapUnitsPanel();
+  renderMapUnits();
+  showSaveIndicator(true, '✓ Доска очищена');
+});
+
+clearUnitsBtn.addEventListener('click', ()=>{
+  if(!confirm('Удалить все отряды?')) return;
+  incState.units = {};
+  if(incState.map) incState.map.units = {};
+  saveToRoom('incident', incState, true);
+  renderUnits();
+  renderMapUnitsPanel();
+  renderMapUnits();
+  showSaveIndicator(true, '✓ Отряды удалены');
+});
+
+// Preset system handlers
+const loadPresetBtn = document.getElementById('loadPresetBtn');
+const presetModal = document.getElementById('presetModal');
+const presetModalClose = document.getElementById('presetModalClose');
+const presetList = document.getElementById('presetList');
+
+loadPresetBtn.addEventListener('click', () => {
+  presetList.innerHTML = '';
+  Object.keys(PRESETS).forEach(presetName => {
+    const btn = document.createElement('button');
+    btn.className = 'small';
+    btn.style.cssText = 'width:100%;padding:12px;text-align:left;display:flex;justify-content:space-between;align-items:center';
+    
+    const nameSpan = document.createElement('span');
+    nameSpan.textContent = presetName;
+    btn.appendChild(nameSpan);
+    
+    const catCount = document.createElement('span');
+    catCount.style.cssText = 'font-size:11px;color:var(--muted)';
+    catCount.textContent = `${PRESETS[presetName].categories.length} категорий`;
+    btn.appendChild(catCount);
+    
+    btn.onclick = () => {
+      loadPreset(presetName);
+      presetModal.style.display = 'none';
+    };
+    presetList.appendChild(btn);
+  });
+  
+  presetModal.style.display = 'flex';
+});
+
+presetModalClose.addEventListener('click', () => {
+  presetModal.style.display = 'none';
+});
+
+function loadPreset(presetName) {
+  if (!confirm(`Загрузить пресет "${presetName}"? Это заменит текущие категории и задачи.`)) return;
+  
+  const preset = PRESETS[presetName];
+  if (!preset) return;
+  
+  incState.categories = [];
+  
+  preset.categories.forEach(cat => {
+    const catId = genId();
+    const tasks = cat.tasks.map(taskName => ({
+      id: genId(),
+      title: taskName,
+      assigned: [],
+      completed: false
+    }));
+    
+    incState.categories.push({
+      id: catId,
+      name: cat.name,
+      tasks: tasks
+    });
+  });
+  
+  saveToRoom('incident', incState, true);
+  renderCategories();
+  showSaveIndicator(true, `✓ Пресет "${presetName}" загружен`);
+}
+
+// MAP - Full implementation
+function createSVG(tag, attrs){
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for(const k in attrs) el.setAttribute(k, attrs[k]);
+  return el;
+}
+
+function clearSvg(){ while(mapSvg.firstChild) mapSvg.removeChild(mapSvg.firstChild); }
+
+function drawTemplate(name){
+  clearSvg();
+  const pad = 30;
+  const wn = 800 - pad*2, hn = 500 - pad*2;
+  mapSvg.appendChild(createSVG('rect',{x:0,y:0,width:800,height:500,fill:'#e5e7eb'}));
+  mapSvg.appendChild(createSVG('rect',{x:pad,y:pad,width:wn,height:hn,fill:'#ffffff',stroke:'#cbd5e1','stroke-width':2}));
+
+  const asphalt='#374151', yellow='#fbbf24', white='#ffffff';
+
+  if(name==='house'){
+    const hx=pad+wn*0.25, hy=pad+hn*0.2, hW=wn*0.45, hH=hn*0.45;
+    mapSvg.appendChild(createSVG('rect',{x:hx,y:hy,width:hW,height:hH,fill:'#f3f4f6',stroke:'#9ca3af','stroke-width':2}));
+    const roadY=pad+hn-110;
+    const roadHeight = 90; // Wider road (was 80)
+    mapSvg.appendChild(createSVG('rect',{x:pad,y:roadY,width:wn,height:roadHeight,fill:asphalt}));
+    mapSvg.appendChild(createSVG('rect',{x:pad,y:roadY,width:wn,height:3,fill:white}));
+    mapSvg.appendChild(createSVG('rect',{x:pad,y:roadY+roadHeight-3,width:wn,height:3,fill:white}));
+    for(let x=pad+20;x<pad+wn;x+=50) mapSvg.appendChild(createSVG('rect',{x,y:roadY+roadHeight/2-2,width:25,height:4,fill:yellow,rx:2}));
+  } else if(name==='commercial'){
+    const bx=pad+wn*0.2, by=pad+hn*0.2, bW=wn*0.6, bH=hn*0.55, ringPad=50;
+    const lX=bx-ringPad, rX=bx+bW+ringPad, tY=by-ringPad, bY=by+bH+ringPad;
+    mapSvg.appendChild(createSVG('rect',{x:lX,y:tY,width:rX-lX,height:bY-tY,fill:asphalt}));
+    mapSvg.appendChild(createSVG('rect',{x:lX,y:tY,width:rX-lX,height:3,fill:white}));
+    mapSvg.appendChild(createSVG('rect',{x:lX,y:bY-3,width:rX-lX,height:3,fill:white}));
+    mapSvg.appendChild(createSVG('rect',{x:lX,y:tY,width:3,height:bY-tY,fill:white}));
+    mapSvg.appendChild(createSVG('rect',{x:rX-3,y:tY,width:3,height:bY-tY,fill:white}));
+    mapSvg.appendChild(createSVG('rect',{x:bx,y:by,width:bW,height:bH,fill:'#e5e7eb',stroke:'#9ca3af','stroke-width':2}));
+  } else if(name==='crossroad'){
+    const roadY = pad + hn/2 - 50;
+    const roadX = pad + wn/2 - 50;
+    const roadWidth = 100;
+    
+    // Horizontal road
+    mapSvg.appendChild(createSVG('rect',{x:pad, y:roadY, width:wn, height:roadWidth, fill:asphalt}));
+    // Vertical road
+    mapSvg.appendChild(createSVG('rect',{x:roadX, y:pad, width:roadWidth, height:hn, fill:asphalt}));
+    
+    // White edge lines - horizontal road
+    mapSvg.appendChild(createSVG('rect',{x:pad, y:roadY, width:wn, height:3, fill:white}));
+    mapSvg.appendChild(createSVG('rect',{x:pad, y:roadY+roadWidth-3, width:wn, height:3, fill:white}));
+    
+    // White edge lines - vertical road
+    mapSvg.appendChild(createSVG('rect',{x:roadX, y:pad, width:3, height:hn, fill:white}));
+    mapSvg.appendChild(createSVG('rect',{x:roadX+roadWidth-3, y:pad, width:3, height:hn, fill:white}));
+    
+    // Yellow center line - horizontal (dashed)
+    for(let x=pad+20; x<roadX-10; x+=40){
+      mapSvg.appendChild(createSVG('rect',{x, y:roadY+roadWidth/2-2, width:25, height:4, fill:yellow}));
+    }
+    for(let x=roadX+roadWidth+10; x<pad+wn; x+=40){
+      mapSvg.appendChild(createSVG('rect',{x, y:roadY+roadWidth/2-2, width:25, height:4, fill:yellow}));
+    }
+    
+    // Yellow center line - vertical (dashed)
+    for(let y=pad+20; y<roadY-10; y+=40){
+      mapSvg.appendChild(createSVG('rect',{x:roadX+roadWidth/2-2, y, width:4, height:25, fill:yellow}));
+    }
+    for(let y=roadY+roadWidth+10; y<pad+hn; y+=40){
+      mapSvg.appendChild(createSVG('rect',{x:roadX+roadWidth/2-2, y, width:4, height:25, fill:yellow}));
+    }
+    
+    // Stop lines at intersection (white)
+    const stopLineWidth = 5;
+    // North approach
+    mapSvg.appendChild(createSVG('rect',{x:roadX, y:roadY-stopLineWidth, width:roadWidth, height:stopLineWidth, fill:white}));
+    // South approach
+    mapSvg.appendChild(createSVG('rect',{x:roadX, y:roadY+roadWidth, width:roadWidth, height:stopLineWidth, fill:white}));
+    // West approach
+    mapSvg.appendChild(createSVG('rect',{x:roadX-stopLineWidth, y:roadY, width:stopLineWidth, height:roadWidth, fill:white}));
+    // East approach
+    mapSvg.appendChild(createSVG('rect',{x:roadX+roadWidth, y:roadY, width:stopLineWidth, height:roadWidth, fill:white}));
+    
+    // Crosswalk stripes (zebra pattern)
+    const stripeWidth = 8;
+    const stripeGap = 4;
+    // North crosswalk
+    for(let i=0; i<roadWidth/(stripeWidth+stripeGap); i++){
+      const x = roadX + i*(stripeWidth+stripeGap);
+      mapSvg.appendChild(createSVG('rect',{x, y:roadY-15, width:stripeWidth, height:10, fill:white}));
+    }
+    // South crosswalk
+    for(let i=0; i<roadWidth/(stripeWidth+stripeGap); i++){
+      const x = roadX + i*(stripeWidth+stripeGap);
+      mapSvg.appendChild(createSVG('rect',{x, y:roadY+roadWidth+5, width:stripeWidth, height:10, fill:white}));
+    }
+  } else if(name==='highway'){
+    const roadY = pad + hn/2 - 85;
+    const roadH = 170; // Much wider for multiple lanes
+    const laneWidth = roadH / 4; // 4 lanes total
+    
+    // Main road
+    mapSvg.appendChild(createSVG('rect',{x:pad, y:roadY, width:wn, height:roadH, fill:asphalt}));
+    
+    // Center divider (double yellow lines)
+    mapSvg.appendChild(createSVG('rect',{x:pad, y:roadY + roadH/2 - 5, width:wn, height:3, fill:yellow}));
+    mapSvg.appendChild(createSVG('rect',{x:pad, y:roadY + roadH/2 + 2, width:wn, height:3, fill:yellow}));
+    
+    // Lane markers (white dashed)
+    // Upper section - 2 lanes
+    const upperLane = roadY + laneWidth;
+    for(let x=pad+10; x<pad+wn; x+=50){
+      mapSvg.appendChild(createSVG('rect',{x, y:upperLane-2, width:30, height:4, fill:white}));
+    }
+    
+    // Lower section - 2 lanes
+    const lowerLane = roadY + roadH - laneWidth;
+    for(let x=pad+10; x<pad+wn; x+=50){
+      mapSvg.appendChild(createSVG('rect',{x, y:lowerLane-2, width:30, height:4, fill:white}));
+    }
+    
+    // Edge lines (white solid)
+    mapSvg.appendChild(createSVG('rect',{x:pad, y:roadY, width:wn, height:3, fill:white}));
+    mapSvg.appendChild(createSVG('rect',{x:pad, y:roadY+roadH-3, width:wn, height:3, fill:white}));
+  } else if(name==='single'){
+    const roadY=pad+hn/2-50;
+    mapSvg.appendChild(createSVG('rect',{x:pad,y:roadY,width:wn,height:100,fill:asphalt}));
+    mapSvg.appendChild(createSVG('rect',{x:pad,y:roadY,width:wn,height:3,fill:white}));
+    mapSvg.appendChild(createSVG('rect',{x:pad,y:roadY+97,width:wn,height:3,fill:white}));
+    mapSvg.appendChild(createSVG('rect',{x:pad,y:roadY+48,width:wn,height:5,fill:yellow}));
+  }
+
+  renderDrawings();
+  renderMapUnits();
+}
+
+function renderDrawings(){
+  // Remove existing drawings group completely
+  const existingDrawings = mapSvg.querySelector('g[data-drawings="1"]');
+  if(existingDrawings){
+    existingDrawings.remove();
+  }
+  
+  // Create fresh drawings group
+  const g = createSVG('g', {'data-drawings': '1'});
+  
+  const drawings = incState.map?.drawings || [];
+  console.log(`🎨 Rendering ${drawings.length} drawing(s)`);
+  
+  drawings.forEach((st, idx) => {
+    if(!st || !st.points || st.points.length === 0){
+      console.warn(`⚠️ Drawing ${idx} is invalid:`, st);
+      return;
+    }
+    
+    if(st.type === 'path' && st.points.length > 1){
+      const d = st.points.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(' ');
+      g.appendChild(createSVG('path', { 
+        d, 
+        stroke: st.color || '#000', 
+        'stroke-width': st.width || 2, 
+        fill: 'none', 
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+    } else if(st.type === 'line' && st.points.length >= 2){
+      const p1 = st.points[0];
+      const p2 = st.points[st.points.length - 1];
+      g.appendChild(createSVG('line', { 
+        x1: p1.x, y1: p1.y, 
+        x2: p2.x, y2: p2.y, 
+        stroke: st.color || '#000', 
+        'stroke-width': st.width || 2, 
+        'stroke-linecap': 'round'
+      }));
+    }
+  });
+  
+  // Append to map BEFORE units so units appear on top
+  const firstUnit = mapSvg.querySelector('g[data-uid]');
+  if(firstUnit){
+    mapSvg.insertBefore(g, firstUnit);
+  } else {
+    mapSvg.appendChild(g);
+  }
+}
+
+function renderMapUnits(){
+  [...mapSvg.querySelectorAll('g[data-uid]')].forEach(n=>n.remove());
+  Object.keys(incState.map?.units || {}).forEach(uid=>{
+    const u = incState.map.units[uid];
+    const g = createSVG('g',{ 'data-uid': uid, transform: `translate(${u.x||400},${u.y||250}) rotate(${u.angle||0})` });
+    
+    // Get realistic size and shape based on type
+    const vehicleData = getVehicleAppearance(u.type);
+    const w = vehicleData.width;
+    const h = vehicleData.height;
+    const color = vehicleData.color;
+    const shape = vehicleData.shape;
+    
+    if(shape === 'tanker'){
+      // Tanker - TOP VIEW: rectangular body with oval tank
+      // Main body (red rectangle)
+      g.appendChild(createSVG('rect',{ 
+        x:-w/2, y:-h/2, width:w, height:h,
+        fill:color, stroke:'#000', 'stroke-width':2.5, rx:2
+      }));
+      
+      // Tank (oval in the middle-back, lighter gray)
+      g.appendChild(createSVG('ellipse',{ 
+        cx:w/5, cy:0, rx:w/3.2, ry:h/2.5,
+        fill:'#b0b0b0', stroke:'#000', 'stroke-width':2
+      }));
+      
+      // Cab compartment (left front, same size as other vehicles)
+      g.appendChild(createSVG('rect',{ 
+        x:-w/2, y:-h/2, width:w/3, height:h,
+        fill:color, stroke:'#000', 'stroke-width':2, rx:2
+      }));
+    } else if(shape === 'foam'){
+      // Foam Tender - TOP VIEW: rectangular body with LARGER rectangular tank (lighter gray)
+      // Main body (red rectangle)
+      g.appendChild(createSVG('rect',{ 
+        x:-w/2, y:-h/2, width:w, height:h,
+        fill:color, stroke:'#000', 'stroke-width':2.5, rx:2
+      }));
+      
+      // Tank - extends from near cab (10px gap) to near rear (5px gap)
+      const tankStart = -w/2 + w/3 + 10; // 10px gap from cab edge
+      const tankEnd = w/2 - 5; // 5px gap from rear
+      const tankWidth = tankEnd - tankStart;
+      
+      g.appendChild(createSVG('rect',{ 
+        x:tankStart, y:-h/2.8, width:tankWidth, height:h*0.72,
+        fill:'#b0b0b0', stroke:'#000', 'stroke-width':2, rx:2
+      }));
+      
+      // Cab compartment (left front, same size as other vehicles)
+      g.appendChild(createSVG('rect',{ 
+        x:-w/2, y:-h/2, width:w/3, height:h,
+        fill:color, stroke:'#000', 'stroke-width':2, rx:2
+      }));
+    } else if(shape === 'ladder'){
+      // Ladder truck - TOP VIEW: ladder extends FORWARD, starts near REAR (1cm gap from back)
+      // Main truck body
+      g.appendChild(createSVG('rect',{ 
+        x:-w/2, y:-h/2, width:w, height:h,
+        fill:color, stroke:'#000', 'stroke-width':2, rx:4
+      }));
+      
+      // Cab (front part)
+      g.appendChild(createSVG('rect',{ 
+        x:-w/2, y:-h/2, width:w/3, height:h,
+        fill:color, stroke:'#000', 'stroke-width':2, rx:2
+      }));
+      
+      // Extending ladder - starts near REAR (10px gap from rear), extends FORWARD over cab
+      const ladderWidth = w * 0.75;
+      const ladderHeight = h * 0.55;
+      const ladderStart = -w/2 - 15; // Still extends forward
+      const ladderRear = w/2 - 10; // 10px gap from rear edge
+      const actualLadderWidth = ladderRear - ladderStart; // Calculate actual width
+      
+      // Ladder rails (gray platform)
+      g.appendChild(createSVG('rect',{ 
+        x:ladderStart, y:-ladderHeight/2, width:actualLadderWidth, height:ladderHeight,
+        fill:'#c0c0c0', stroke:'#000', 'stroke-width':1.5, rx:1
+      }));
+      
+      // Ladder rungs (cross bars) - distributed across actual width
+      for(let i = 0; i < 8; i++){
+        const x = ladderStart + (i * actualLadderWidth / 7);
+        g.appendChild(createSVG('rect',{ 
+          x:x, y:-ladderHeight/2, width:2, height:ladderHeight,
+          fill:'#888', stroke:'none'
+        }));
+      }
+      
+    } else {
+      // Standard rectangular vehicle - TOP VIEW
+      g.appendChild(createSVG('rect',{ 
+        x:-w/2, y:-h/2, width:w, height:h,
+        fill:color, stroke:'#000', 'stroke-width':2, rx:3
+      }));
+      
+      // Add cab (front section) for better depth
+      g.appendChild(createSVG('rect',{ 
+        x:-w/2, y:-h/2, width:w/3, height:h,
+        fill:color, stroke:'#000', 'stroke-width':1.5, rx:2
+      }));
+      
+      // Distinctive features
+      if(u.type === 'Command'){
+        // Antenna in top-right corner (on the side)
+        g.appendChild(createSVG('circle',{ 
+          cx:w/2-5, cy:-h/2+5, r:3, 
+          fill:'#000', stroke:'#fff', 'stroke-width':1 
+        }));
+      }
+    }
+    
+    // Add text label with better visibility
+    const text = createSVG('text',{ 
+      x:0, y:6, 'text-anchor':'middle', 'font-size':10, 
+      fill:'#fff', 'font-weight':'bold', 
+      stroke:'#000', 'stroke-width':3, 'paint-order':'stroke'
+    });
+    text.textContent = u.name || '';
+    g.appendChild(text);
+    
+    g.style.cursor='move';
+    g.addEventListener('mousedown', e=> startDragMapUnit(e, uid));
+    
+    // Store reference for rotation
+    g.dataset.unitId = uid;
+    
+    mapSvg.appendChild(g);
+  });
+}
+
+function getVehicleAppearance(type){
+  const t = (type || '').toLowerCase();
+  
+  // Unified colors: Fire/Rescue=Red, Ambulance=Blue, Command=Green
+  // All sizes reduced by ~10% for better map fit
+  if(t.includes('ladder') || t.includes('tower')){
+    return { width: 125, height: 32, color: '#d32f2f', shape: 'ladder' };
+  } else if(t.includes('tanker')){
+    return { width: 115, height: 34, color: '#d32f2f', shape: 'tanker' };
+  } else if(t.includes('foam tender')){
+    return { width: 115, height: 34, color: '#d32f2f', shape: 'foam' };
+  } else if(t.includes('engine')){
+    return { width: 90, height: 30, color: '#d32f2f', shape: 'standard' };
+  } else if(t.includes('rescue') || t.includes('special ops')){
+    return { width: 100, height: 32, color: '#d32f2f', shape: 'standard' };
+  } else if(t.includes('ambulance')){
+    return { width: 80, height: 28, color: '#1976d2', shape: 'standard' };
+  } else if(t.includes('command')){
+    return { width: 63, height: 27, color: '#43a047', shape: 'standard' };
+  } else if(t.includes('utility')){
+    return { width: 58, height: 25, color: '#d32f2f', shape: 'standard' };
+  } else {
+    return { width: 72, height: 27, color: '#757575', shape: 'standard' };
+  }
+}
+
+function renderMapUnitsPanel(){
+  mapUnitsPanel.innerHTML = '';
+  Object.keys(incState.units || {}).forEach(id=>{
+    const u = incState.units[id];
+    const el = document.createElement('div');
+    el.className='map-unit-card';
+    el.draggable = true;
+    el.innerHTML = `<strong>${escapeHtml(u.name)}</strong><span style="font-size:11px">${escapeHtml(u.type)}</span>`;
+    el.addEventListener('dragstart', ev=>{
+      ev.dataTransfer.setData('text/plain', JSON.stringify({ type:'map-unit', id }));
+    });
+    mapUnitsPanel.appendChild(el);
+  });
+}
+
+let mapDrag = null;
+let selectedMapUnit = null;
+
+function startDragMapUnit(e, uid){
+  e.preventDefault();
+  e.stopPropagation();
+  mapDrag = { uid };
+  selectedMapUnit = uid;
+  window.addEventListener('mousemove', mapUnitMove);
+  window.addEventListener('mouseup', mapUnitUp);
+}
+
+function mapUnitMove(e){
+  if(!mapDrag) return;
+  const rect = mapSvg.getBoundingClientRect();
+  const svgX = (e.clientX - rect.left) * (800 / rect.width);
+  const svgY = (e.clientY - rect.top) * (500 / rect.height);
+  const u = incState.map.units[mapDrag.uid];
+  if(!u) return;
+  u.x = svgX; u.y = svgY;
+  saveToRoom('incident', incState);
+  renderMapUnits();
+}
+
+function mapUnitUp(){
+  window.removeEventListener('mousemove', mapUnitMove);
+  window.removeEventListener('mouseup', mapUnitUp);
+  mapDrag = null;
+}
+
+// Rotation with E/R keys and mouse wheel
+window.addEventListener('keydown', (e)=>{
+  if(!selectedMapUnit) return;
+  const input = document.activeElement;
+  if(input && (input.tagName === 'INPUT' || input.tagName === 'TEXTAREA')) return;
+  
+  const u = incState.map.units[selectedMapUnit];
+  if(!u) return;
+  
+  let angle = Number(u.angle || 0);
+  
+  if(e.key === 'e' || e.key === 'E'){
+    e.preventDefault();
+    angle = (angle + 5) % 360;
+    u.angle = angle;
+    saveToRoom('incident', incState);
+    renderMapUnits();
+    showSaveIndicator(true, `↻ ${angle}°`);
+  } else if(e.key === 'r' || e.key === 'R'){
+    e.preventDefault();
+    angle = (angle - 5 + 360) % 360;
+    u.angle = angle;
+    saveToRoom('incident', incState);
+    renderMapUnits();
+    showSaveIndicator(true, `↺ ${angle}°`);
+  }
+});
+
+// Mouse wheel rotation while holding left button
+mapSvg.addEventListener('wheel', (e)=>{
+  if(!mapDrag || !mapDrag.uid) return;
+  e.preventDefault();
+  
+  const u = incState.map.units[mapDrag.uid];
+  if(!u) return;
+  
+  let angle = Number(u.angle || 0);
+  
+  if(e.deltaY < 0){
+    // Wheel up = rotate right
+    angle = (angle + 5) % 360;
+  } else {
+    // Wheel down = rotate left
+    angle = (angle - 5 + 360) % 360;
+  }
+  
+  u.angle = angle;
+  saveToRoom('incident', incState);
+  renderMapUnits();
+  showSaveIndicator(true, `${e.deltaY < 0 ? '↻' : '↺'} ${angle}°`);
+});
+
+mapSvg.addEventListener('dragover', ev=>{ ev.preventDefault(); });
+mapSvg.addEventListener('drop', ev=>{
+  ev.preventDefault();
+  const dt = ev.dataTransfer.getData('text/plain');
+  if(!dt) return;
+  let parsed;
+  try{ parsed = JSON.parse(dt); } catch(e) { return; }
+  
+  // Accept both 'map-unit' type and 'unit' with mapUnit flag
+  if(parsed.type === 'map-unit' || (parsed.type === 'unit' && parsed.mapUnit)){
+    const rect = mapSvg.getBoundingClientRect();
+    const svgX = (ev.clientX - rect.left) * (800 / rect.width);
+    const svgY = (ev.clientY - rect.top) * (500 / rect.height);
+    const u = incState.units[parsed.id];
+    if(!u) return;
+    incState.map.units[parsed.id] = { id:parsed.id, name:u.name, type:u.type, x:svgX, y:svgY, angle:0 };
+    saveToRoom('incident', incState);
+    renderMapUnits();
+    showSaveIndicator(true, '✓ Юнит добавлен на карту');
+  }
+});
+
+// DRAWING SYSTEM - REWRITTEN FOR ERASER COMPATIBILITY
+let isDrawing = false;
+let currentStroke = null;
+
+mapSvg.addEventListener('mousedown', (e)=>{
+  if(currentTool === 'pan') return;
+  
+  if(currentTool === 'eraser'){ 
+    console.log('🧹 Eraser tool activated');
+    activateEraser(e); 
+    return; 
+  }
+  
+  // Start drawing
+  console.log(`✏️ Starting to draw with tool: ${currentTool}`);
+  isDrawing = true;
+  const rect = mapSvg.getBoundingClientRect();
+  const svgX = (e.clientX - rect.left) * (800 / rect.width);
+  const svgY = (e.clientY - rect.top) * (500 / rect.height);
+  
+  currentStroke = { 
+    id: genId(), 
+    type: currentTool === 'line' ? 'line' : 'path', 
+    color: brushColor, 
+    width: brushSize, 
+    points: [{x: svgX, y: svgY}]
+  };
+  
+  renderTemporaryStroke();
+});
+
+mapSvg.addEventListener('mousemove', (e)=>{
+  if(!isDrawing || !currentStroke) return;
+  
+  const rect = mapSvg.getBoundingClientRect();
+  const svgX = (e.clientX - rect.left) * (800 / rect.width);
+  const svgY = (e.clientY - rect.top) * (500 / rect.height);
+  
+  if(currentStroke.type === 'path'){
+    currentStroke.points.push({x: svgX, y: svgY});
+  } else {
+    // Line: replace second point
+    if(currentStroke.points.length === 1){
+      currentStroke.points.push({x: svgX, y: svgY});
+    } else {
+      currentStroke.points[1] = {x: svgX, y: svgY};
+    }
+  }
+  
+  renderTemporaryStroke();
+});
+
+mapSvg.addEventListener('mouseup', ()=>{
+  if(!isDrawing || !currentStroke) return;
+  
+  console.log(`✅ Finished drawing. Points: ${currentStroke.points.length}, Type: ${currentStroke.type}`);
+  
+  // Ensure map.drawings exists
+  if(!incState.map) incState.map = { units: {}, drawings: [], template: 'blank' };
+  if(!incState.map.drawings) incState.map.drawings = [];
+  
+  // Add stroke to permanent drawings
+  incState.map.drawings.push(currentStroke);
+  console.log(`📊 Total drawings now: ${incState.map.drawings.length}`);
+  
+  saveToRoom('incident', incState, true);
+  renderDrawings();
+  
+  // Clean up
+  isDrawing = false;
+  currentStroke = null;
+  const temp = mapSvg.querySelector('g[data-temp]');
+  if(temp) temp.remove();
+});
+
+// Render temporary stroke while drawing
+function renderTemporaryStroke(){
+  if(!currentStroke) return;
+  
+  let temp = mapSvg.querySelector('g[data-temp]');
+  if(!temp){
+    temp = createSVG('g', {'data-temp': '1'});
+    mapSvg.appendChild(temp);
+  }
+  temp.innerHTML = '';
+  
+  if(currentStroke.type === 'path' && currentStroke.points.length > 1){
+    const d = currentStroke.points.map((p, i) => (i === 0 ? `M ${p.x} ${p.y}` : `L ${p.x} ${p.y}`)).join(' ');
+    temp.appendChild(createSVG('path', { 
+      d, 
+      stroke: currentStroke.color, 
+      'stroke-width': currentStroke.width, 
+      fill: 'none', 
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
+    }));
+  } else if(currentStroke.type === 'line' && currentStroke.points.length >= 2){
+    const p1 = currentStroke.points[0];
+    const p2 = currentStroke.points[1];
+    temp.appendChild(createSVG('line', { 
+      x1: p1.x, y1: p1.y, 
+      x2: p2.x, y2: p2.y, 
+      stroke: currentStroke.color, 
+      'stroke-width': currentStroke.width, 
+      'stroke-linecap': 'round'
+    }));
+  }
+}
+
+// ADVANCED ERASER - Erases only touched portions of lines
+let eraserMode = false;
+let lastEraseCheck = 0;
+let eraserRadius = 4; // Default eraser size (linked to brush size)
+
+function activateEraser(e){
+  console.log('🧹 Advanced Eraser activated');
+  e.preventDefault();
+  e.stopPropagation();
+  
+  eraserMode = true;
+  eraserRadius = brushSize; // Use current brush size as eraser width
+  
+  tryEraseSegment(e);
+  
+  mapSvg.addEventListener('mousemove', eraserDrag);
+  mapSvg.addEventListener('mouseup', deactivateEraser);
+  mapSvg.addEventListener('mouseleave', deactivateEraser);
+}
+
+function eraserDrag(e){
+  if(!eraserMode) return;
+  
+  const now = Date.now();
+  if(now - lastEraseCheck < 30) return; // Throttle to 30ms
+  lastEraseCheck = now;
+  
+  tryEraseSegment(e);
+}
+
+function deactivateEraser(){
+  console.log('🧹 Eraser deactivated');
+  eraserMode = false;
+  mapSvg.removeEventListener('mousemove', eraserDrag);
+  mapSvg.removeEventListener('mouseup', deactivateEraser);
+  mapSvg.removeEventListener('mouseleave', deactivateEraser);
+}
+
+function tryEraseSegment(e){
+  const rect = mapSvg.getBoundingClientRect();
+  const svgX = (e.clientX - rect.left) * (800 / rect.width);
+  const svgY = (e.clientY - rect.top) * (500 / rect.height);
+  
+  if(!incState.map || !incState.map.drawings){
+    return;
+  }
+  
+  let modified = false;
+  const newDrawings = [];
+  
+  incState.map.drawings.forEach(drawing => {
+    if(!drawing.points || drawing.points.length < 2){
+      newDrawings.push(drawing);
+      return;
+    }
+    
+    // Split the drawing at eraser contact points
+    const segments = splitDrawingAtEraser(drawing, svgX, svgY, eraserRadius);
+    
+    if(segments.length === 0){
+      // Entire drawing was erased
+      modified = true;
+    } else if(segments.length === 1 && segments[0].points.length === drawing.points.length){
+      // No change
+      newDrawings.push(drawing);
+    } else {
+      // Drawing was split
+      modified = true;
+      segments.forEach(seg => {
+        if(seg.points.length >= 2){
+          newDrawings.push(seg);
+        }
+      });
+    }
+  });
+  
+  if(modified){
+    incState.map.drawings = newDrawings;
+    saveToRoom('incident', incState, true);
+    renderDrawings();
+    console.log(`✂️ Erased segments. Drawings: ${newDrawings.length}`);
+  }
+}
+
+function splitDrawingAtEraser(drawing, ex, ey, radius){
+  const segments = [];
+  let currentSegment = null;
+  
+  for(let i = 0; i < drawing.points.length; i++){
+    const p = drawing.points[i];
+    const dx = p.x - ex;
+    const dy = p.y - ey;
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    
+    if(dist <= radius){
+      // Point is within eraser - end current segment
+      if(currentSegment && currentSegment.points.length >= 2){
+        segments.push(currentSegment);
+      }
+      currentSegment = null;
+    } else {
+      // Point survives - add to current segment
+      if(!currentSegment){
+        currentSegment = {
+          id: genId(),
+          type: drawing.type,
+          color: drawing.color,
+          width: drawing.width,
+          points: []
+        };
+      }
+      currentSegment.points.push(p);
+    }
+  }
+  
+  // Add final segment
+  if(currentSegment && currentSegment.points.length >= 2){
+    segments.push(currentSegment);
+  }
+  
+  return segments;
+}
+
+// Distance from point to line segment helper
+function distanceToLineSegment(px, py, x1, y1, x2, y2){
+  const A = px - x1;
+  const B = py - y1;
+  const C = x2 - x1;
+  const D = y2 - y1;
+  
+  const dot = A * C + B * D;
+  const lenSq = C * C + D * D;
+  let param = -1;
+  
+  if(lenSq !== 0) param = dot / lenSq;
+  
+  let xx, yy;
+  
+  if(param < 0){
+    xx = x1;
+    yy = y1;
+  } else if(param > 1){
+    xx = x2;
+    yy = y2;
+  } else {
+    xx = x1 + param * C;
+    yy = y1 + param * D;
+  }
+  
+  const dx = px - xx;
+  const dy = py - yy;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function setTool(t){
+  currentTool = t;
+  [toolPan,toolBrush,toolLine,toolEraser].forEach(btn=>btn.classList.remove('active-tool'));
+  if(t==='pan') toolPan.classList.add('active-tool');
+  if(t==='brush') toolBrush.classList.add('active-tool');
+  if(t==='line') toolLine.classList.add('active-tool');
+  if(t==='eraser') toolEraser.classList.add('active-tool');
+}
+
+toolPan.addEventListener('click', ()=> setTool('pan'));
+toolBrush.addEventListener('click', ()=> setTool('brush'));
+toolLine.addEventListener('click', ()=> setTool('line'));
+toolEraser.addEventListener('click', ()=> setTool('eraser'));
+setTool('pan');
+
+brushSizeInput.addEventListener('input', ()=> { brushSize = Number(brushSizeInput.value); });
+colorSwatches.forEach(s=>{
+  s.addEventListener('click', ()=> {
+    colorSwatches.forEach(x=>x.classList.remove('active-tool'));
+    s.classList.add('active-tool');
+    brushColor = s.dataset.color;
+  });
+});
+if(colorSwatches[0]) colorSwatches[0].classList.add('active-tool');
+
+mapTemplate.addEventListener('change', ()=> {
+  incState.map.template = mapTemplate.value;
+  saveToRoom('incident', incState);
+  drawTemplate(mapTemplate.value);
+});
+
+document.getElementById('clearDrawingsBtn').addEventListener('click', ()=>{
+  if(!confirm('Очистить все рисунки?')) return;
+  incState.map.drawings = [];
+  saveToRoom('incident', incState);
+  renderDrawings();
+  showSaveIndicator(true, '✓ Рисунки очищены');
+});
+
+document.getElementById('resetMapBtn').addEventListener('click', ()=>{
+  if(!confirm('Очистить карту (юниты + рисунки)?')) return;
+  incState.map = { units: {}, drawings: [], template: incState.map?.template || 'blank' };
+  saveToRoom('incident', incState);
+  renderMapUnits();
+  renderDrawings();
+  showSaveIndicator(true, '✓ Карта очищена');
+});
+
+document.getElementById('clearMapUnits').addEventListener('click', ()=>{
+  if(!confirm('Удалить все юниты с карты?')) return;
+  incState.map.units = {};
+  saveToRoom('incident', incState);
+  renderMapUnits();
+  showSaveIndicator(true, '✓ Юниты удалены');
+});
+
+// Incident meta
+let saveTimeout;
+[incidentName, incidentCommander, incidentAddress, incidentNotes].forEach(el=>{
+  el.addEventListener('input', ()=> {
+    clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(() => {
+      incState.name = incidentName.value;
+      incState.commander = incidentCommander.value;
+      incState.address = incidentAddress.value;
+      incState.notes = incidentNotes.value;
+      saveToRoom('incident', incState);
+    }, 1000);
+  });
+});
+
+// MSK time
+function updateMskTime(){
+  const now = new Date();
+  const utc = now.getTime() + (now.getTimezoneOffset()*60000);
+  const msk = new Date(utc + 3*60*60000);
+  mskTimeEl.textContent = `MSK: ${String(msk.getHours()).padStart(2,'0')}:${String(msk.getMinutes()).padStart(2,'0')}:${String(msk.getSeconds()).padStart(2,'0')}`;
+}
+setInterval(updateMskTime, 1000);
+updateMskTime();
+
+function init(){
+  renderInc();
+  renderMCI();
+  renderMapUnitsPanel();
+  drawTemplate(incState.map?.template || 'blank');
+}
+
+console.log('🚒 Fire/EMS Command Board v7.1 PRESETS FIXED');
+console.log('');
+console.log('✅ ИСПРАВЛЕНО:');
+console.log('1. 📋 Пресеты в одном окне с вкладками');
+console.log('2. 📥📤 Раздельный экспорт/импорт инцидентов и юнитов');
+console.log('3. 🏠 Готовые пресеты → ⭐ Мои пресеты → 🚗 Наборы юнитов');
+console.log('');
+console.log('🎯 КАК ИСПОЛЬЗОВАТЬ:');
+console.log('Кнопка "📋 Выбрать пресет" → выберите вкладку');
+</script>
+</body>
+</html>
